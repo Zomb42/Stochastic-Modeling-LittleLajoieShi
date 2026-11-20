@@ -44,3 +44,6 @@ alignment_audit_local/
 *.pkl
 *.pickle
 models/
+
+data_local/
+results/local/
