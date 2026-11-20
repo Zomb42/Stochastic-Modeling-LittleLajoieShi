@@ -30,7 +30,7 @@ Most variables do not need arbitrary bins. A finite implementation may still nee
 
 ## Pregame strength adjustment
 
-We plan to estimate baseline plate-appearance transitions from earlier seasons of Retrosheet play-by-play. For each game, we will use odds available before the first pitch to set a scaling factor θ. The factor will give more probability to transitions that benefit the pregame favorite, whether it is the home or away team. The adjusted probabilities of all possible next states from any given state must still sum to one. The odds source, the mapping from odds to θ, and the rule for weighting transitions remain open modeling decisions.
+We plan to estimate baseline plate-appearance transitions from earlier games using MLB Stats API play-by-play and the same state reconstruction used for evaluation. For each game, we will use odds available before the first pitch to set a scaling factor θ. The factor will give more probability to transitions that benefit the pregame favorite, whether it is the home or away team. The adjusted probabilities of all possible next states from any given state must still sum to one. The odds source, the mapping from odds to θ, and the rule for weighting transitions remain open modeling decisions.
 
 From each observed state, the adjusted chain gives the probability of eventually reaching a home win. During held-out games, the time-aligned Kalshi bid-ask midpoint provides a second forecast of that outcome. We will score both forecasts against the actual winner and also evaluate the baseline chain without θ on the same observations. If Kalshi supplies the pregame odds, we will identify it as a source of both pregame information and in-game comparison prices.
 

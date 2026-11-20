@@ -52,7 +52,7 @@ https://statsapi.mlb.com/api/v1.1/game/778297/feed/live
 https://statsapi.mlb.com/api/v1/game/778297/winProbability
 ```
 
-Schedules and teams establish game IDs. The game feed supplies timestamped events and runner movements. The baseline win-probability response is useful for comparison, but its event timing and 0–100 scale must be normalized before analysis. The official [Baseball Savant CSV reference](https://baseballsavant.mlb.com/csv-docs) documents complementary pre-pitch state variables. [Retrosheet](https://www.retrosheet.org/downloads/csvdownloads.html) supplies historical play-by-play for model training.
+Schedules and teams establish game IDs. The game feed supplies timestamped events and runner movements. The baseline win-probability response is useful for comparison, but its event timing and 0–100 scale must be normalized before analysis. The official [Baseball Savant CSV reference](https://baseballsavant.mlb.com/csv-docs) documents complementary pre-pitch state variables. For both training and evaluation, obtain game IDs from MLB schedules and fetch the game feed by gamePk. Earlier games supply training transitions. Later evaluation games also need timestamped Kalshi quotes and final outcomes.
 
 ## Shared snapshot and reproducibility
 

@@ -21,3 +21,9 @@ class GameStateTests(unittest.TestCase):
                                 movement(22, None, None, out=True)], "away")
         self.assertEqual(state["outs"], 2)
         self.assertEqual(state["bases"], {"2B": 33})
+
+    def test_third_out_force_with_unrecorded_trailing_advance(self):
+        state = {"home": 3, "away": 0, "outs": 2, "bases": {"1B": 11, "2B": 22}}
+        apply_movements(state, [movement(22, "2B", None, out=True),
+                                movement(33, None, "1B")], "away")
+        self.assertEqual(state, {"home": 3, "away": 0, "outs": 3, "bases": {}})

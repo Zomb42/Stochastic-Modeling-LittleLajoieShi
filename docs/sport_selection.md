@@ -85,7 +85,7 @@ GET https://external-api.kalshi.com/trade-api/v2/historical/markets/KXMLBGAME-25
 
 The MLB web documentation redirects to an interactive portal, so these field-access findings were checked directly against saved MLB responses. The official [Baseball Savant CSV documentation](https://baseballsavant.mlb.com/csv-docs) independently documents pre-pitch balls/strikes, occupied bases, outs, inning, pre- and post-pitch scores, `game_pk`, and win-expectancy fields. Its deprecated time fields should not be assumed to provide reliable market-alignment clocks; the tested Stats API feed supplies those clocks.
 
-For model training before the Kalshi overlap, [Retrosheet provides historical play-by-play downloads](https://www.retrosheet.org/downloads/csvdownloads.html), including [all 2025 regular-season and postseason event files](https://www.retrosheet.org/fall2025release.html). Older sports play data can train a transition model, but cannot create missing historical Kalshi prices.
+The project uses MLB Stats API feeds for training and evaluation. As an alternative considered during source selection, [Retrosheet provides historical play-by-play downloads](https://www.retrosheet.org/downloads/csvdownloads.html), including [all 2025 regular-season and postseason event files](https://www.retrosheet.org/fall2025release.html). Older sports play data can train a transition model, but cannot create missing historical Kalshi prices.
 
 ## Which sport fits the stochastic model better?
 

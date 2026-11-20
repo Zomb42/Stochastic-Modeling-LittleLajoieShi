@@ -3,6 +3,13 @@
 
 Python standard library only; all network operations are public GET requests.
 Responses are cached. Use a new --out directory to take a fresh snapshot.
+
+From the repository root:
+  Select both games.csv files with python -m scripts.select_games --help.
+  Training downloads MLB feeds for the IDs in training/games.csv.
+    python -m src.mlb_kalshi.collect --training
+  Evaluation reads evaluation/games.csv and downloads MLB feeds and Kalshi prices.
+    python -m src.mlb_kalshi.collect --evalutations
 """
 
 import argparse
@@ -13,7 +20,7 @@ from pathlib import Path
 from urllib.parse import urlencode
 
 from .kalshi import (
-    BASE, candle_summary, download, iso_ts, normalize_candles, save_json, write_csv,
+    BASE, candle_summary, download, iso_ts, normalize_candles, save_json, utc_iso, write_csv,
 )
 
 
@@ -34,11 +41,117 @@ def event_date(event):
     return f"20{token[:2]}-{months[token[2:5]]:02d}-{token[5:7]}"
 
 
+DATA = Path(__file__).resolve().parents[2] / "data"
+
+
+def batch_json(path, url):
+    if path.exists():
+        return json.loads(path.read_bytes())
+    payload = download(url)
+    result = json.loads(payload)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    pending = path.with_suffix(".part")
+    pending.write_bytes(payload)
+    pending.replace(path)
+    return result
+
+
+def collect_batch(args):
+    import csv
+
+    folder = args.out / args.mode
+    raw = folder / "raw"
+    raw.mkdir(parents=True, exist_ok=True)
+    manifest = folder / "games.csv"
+    with (args.games or manifest).open(encoding="utf-8-sig", newline="") as source:
+        games = list(csv.DictReader(source))
+    for g in games:
+        g["gamePk"] = int(g["gamePk"])
+    if args.mode == "evaluation":
+        matches = json.loads((DATA / "catalog/mlb_outcome_checked_matches.json").read_bytes())
+        verified = {(r["game"]["gamePk"], r["event_ticker"]) for r in matches["matched"]}
+        for g in games:
+            if (g["gamePk"], g["ticker"].rsplit("-", 1)[0]) not in verified:
+                raise ValueError(f"Game and event missing from verified catalog: {g}")
+    if not games or len({g["gamePk"] for g in games}) != len(games):
+        raise ValueError("Select at least one game and only one contract per game")
+    other = "training" if args.mode == "evaluation" else "evaluation"
+    other_manifest = args.out / other / "games.csv"
+    if other_manifest.exists():
+        with other_manifest.open(encoding="utf-8-sig", newline="") as source:
+            other_ids = {int(row["gamePk"]) for row in csv.DictReader(source)}
+        if other_ids.intersection(g["gamePk"] for g in games):
+            raise ValueError("Training and evaluation lists share a game")
+    if args.games and args.games.resolve() != manifest.resolve():
+        if manifest.exists():
+            raise ValueError("Use the batch's existing games.csv or a new --out directory")
+        write_csv(manifest, games, list(games[0]))
+    quotes = []
+    for game in games:
+        pk = game["gamePk"]
+        feed = batch_json(raw / f"{pk}_feed.json", f"https://statsapi.mlb.com/api/v1.1/game/{pk}/feed/live")
+        if feed["gamePk"] != pk or feed["gameData"]["status"]["abstractGameState"] != "Final":
+            raise ValueError(f"Expected final MLB feed for {pk}")
+        if args.mode == "training":
+            continue
+        plays = feed["liveData"]["plays"]["allPlays"]
+        first = min(iso_ts(e["startTime"]) for play in plays for e in play["playEvents"]
+                    if e.get("isPitch") and e.get("startTime"))
+        end = int(iso_ts(plays[-1]["about"]["endTime"])) + 120
+        ticker = game["ticker"]
+        teams = feed["gameData"]["teams"]
+        side = canonical_team(ticker.rsplit("-", 1)[1])
+        if side not in [t["abbreviation"] for t in teams.values()]:
+            raise ValueError(f"Invalid contract team for {pk}: {ticker}")
+        query = urlencode({"start_ts": int(first) - 86400, "end_ts": end, "period_interval": 1})
+        path = raw / f"{pk}_{ticker}_candles.json"
+        if path.exists():
+            payload = json.loads(path.read_bytes())
+        else:
+            from urllib.error import HTTPError
+            for route in [f"/historical/markets/{ticker}", f"/series/KXMLBGAME/markets/{ticker}"]:
+                try:
+                    payload = json.loads(download(BASE + route + "/candlesticks?" + query))
+                except HTTPError as error:
+                    if error.code == 404 and route.startswith("/historical"):
+                        continue
+                    raise
+                if payload["candlesticks"] or route.startswith("/series"):
+                    save_json(path, payload)
+                    break
+        candles = normalize_candles(payload["candlesticks"])
+        pre = [c for c in candles if first - 86400 <= c["end_period_ts"] < first
+               and c["yes_bid"] is not None and c["yes_ask"] is not None
+               and 0 <= c["yes_bid"] < c["yes_ask"] <= 1]
+        q = pre[-1] if pre else None
+        home_mid = q["midpoint"] if q else None
+        if q and side != teams["home"]["abbreviation"]:
+            home_mid = 1 - home_mid
+        quotes.append({"gamePk": pk, "ticker": ticker, "first_pitch_utc": utc_iso(first),
+                       "quote_end_utc": q["end_period_utc"] if q else None,
+                       "age_seconds": first - q["end_period_ts"] if q else None,
+                       "spread": q["spread"] if q else None, "home_midpoint": home_mid,
+                       "in_game_candles": sum(first <= c["end_period_ts"] <= end-120 for c in candles)})
+    if quotes:
+        write_csv(folder / "pregame_quotes.csv", quotes, list(quotes[0]))
+    print(f"Collected {len(games)} {args.mode} games in {folder}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=Path(__file__).resolve().parents[2] / "data")
     parser.add_argument("--seed-cache", type=Path, help="Optional directory of previously fetched responses")
+    parser.add_argument("mode", nargs="?", choices=["pilot", "training", "evaluation"])
+    parser.add_argument("--games", type=Path, help="Optional input manifest for a new batch")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--training", dest="batch_mode", action="store_const", const="training")
+    modes.add_argument("--evalutations", "--evaluations", dest="batch_mode", action="store_const", const="evaluation")
     args = parser.parse_args()
+    if args.mode and args.batch_mode:
+        parser.error("Specify a positional mode or a mode flag, not both")
+    args.mode = args.batch_mode or args.mode or "pilot"
+    if args.mode != "pilot":
+        return collect_batch(args)
     out = args.out
     pilot = out / "pilot"
     catalog = out / "catalog"

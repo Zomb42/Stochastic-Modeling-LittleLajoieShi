@@ -26,12 +26,14 @@ def apply_movements(state, movements, batting_side):
         # A pinch runner can replace the recorded identity at the starting base.
         if not occupied:
             state["bases"].pop(moves[0]["movement"]["start"], None)
+    # MLB may omit advances by trailing runners when a force out ends the inning.
+    inning_ends = state["outs"] + sum(moves[-1]["movement"]["isOut"] for moves in runners.values()) >= 3
     for runner_id, moves in runners.items():
         movement = moves[-1]["movement"]
         destination = movement["end"]
         if movement["isOut"]:
             state["outs"] += 1
-        elif destination in BASES:
+        elif destination in BASES and not inning_ends:
             if destination in state["bases"]:
                 raise ValueError(f"Two runners occupy {destination}")
             state["bases"][destination] = runner_id
