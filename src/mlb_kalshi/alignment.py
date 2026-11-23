@@ -1,5 +1,22 @@
 from bisect import bisect_left
 
+from .kalshi import normalize_candles
+
+
+def home_candles(raw_candles, ticker, feed):
+    """Normalize Kalshi minute candles and express bid/ask/midpoint for the home team."""
+    from .collect import canonical_team
+    candles = normalize_candles(raw_candles)
+    home = feed["gameData"]["teams"]["home"]["abbreviation"]
+    home_contract = canonical_team(ticker.rsplit("-", 1)[1]) == home
+    for candle in candles:
+        bid, ask = candle["yes_bid"], candle["yes_ask"]
+        if not home_contract:
+            bid, ask = (1 - ask if ask is not None else None, 1 - bid if bid is not None else None)
+        candle.update(home_bid=bid, home_ask=ask,
+                      home_mid=(bid + ask) / 2 if None not in (bid, ask) else None)
+    return candles
+
 
 def prior_quote(candles, ends, cutoff):
     index = bisect_left(ends, cutoff) - 1

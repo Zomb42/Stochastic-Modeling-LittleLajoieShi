@@ -1,4 +1,4 @@
-"""Build first-pitch-to-next-first-pitch transitions from final MLB feeds."""
+"""Build PA-start-to-next-PA-start transitions from final MLB feeds (one row per plate appearance)."""
 
 import argparse
 import csv
@@ -21,20 +21,20 @@ def build(folder, manifest=None):
             feed = json.loads((folder / "raw" / f"{pk}_feed.json").read_bytes())
             pas, _, _, _ = reconstruct(feed)
             for i, pa in enumerate(pas):
-                if pa["anchor_ts"] is None:
-                    raise ValueError(f"{pk} PA {pa['pa_index']} lacks first pitch")
+                # Transitions need only the state sequence, so no-pitch PAs (intentional walks) are kept.
                 nxt = pas[i+1] if i+1 < len(pas) else None
-                if nxt and nxt["anchor_ts"] is None:
-                    raise ValueError(f"{pk} PA {nxt['pa_index']} lacks first pitch")
                 before = pa["before_home_score"], pa["before_away_score"]
                 after = ((nxt["before_home_score"], nxt["before_away_score"]) if nxt else
                          (pa["after_home_score"], pa["after_away_score"]))
                 if not nxt and after[0] == after[1]:
                     raise ValueError(f"{pk} has no final winner")
-                row = dict(gamePk=pk, pa_index=pa["pa_index"], inning=pa["inning"], half=pa["half"],
+                row = dict(gamePk=pk, season=game["date"][:4], pa_index=pa["pa_index"], inning=pa["inning"], half=pa["half"],
                            outs=pa["before_outs"], bases=pa["before_bases"], score_diff=before[0]-before[1],
                            next_inning=nxt["inning"] if nxt else None, next_half=nxt["half"] if nxt else None,
-                           next_outs=nxt["before_outs"] if nxt else None, next_bases=nxt["before_bases"] if nxt else None,
+                           # The final PA records its own after-state, so a game-ending third out can be
+                           # told apart from a walk-off or a game called mid-inning.
+                           next_outs=nxt["before_outs"] if nxt else pa["after_outs"],
+                           next_bases=nxt["before_bases"] if nxt else pa["after_bases"],
                            next_score_diff=after[0]-after[1], runs=sum(after)-sum(before),
                            terminal="" if nxt else ("home_win" if after[0]>after[1] else "away_win"))
                 if writer is None:

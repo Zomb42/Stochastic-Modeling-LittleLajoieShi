@@ -5,10 +5,9 @@ import csv
 import json
 from pathlib import Path
 
-from src.mlb_kalshi.alignment import align_pa
-from src.mlb_kalshi.collect import canonical_team
+from src.mlb_kalshi.alignment import align_pa, home_candles
 from src.mlb_kalshi.game_state import reconstruct
-from src.mlb_kalshi.kalshi import normalize_candles, write_csv
+from src.mlb_kalshi.kalshi import write_csv
 
 
 def read_rows(path):
@@ -20,6 +19,9 @@ def check_batch(root):
     audit = []
     for mode in ("training", "evaluation"):
         folder = root / mode
+        if mode == "evaluation" and not (folder / "pregame_quotes.csv").exists():
+            print("evaluation: skipped (Kalshi data not collected yet)")
+            continue
         games = read_rows(folder / "games.csv")
         accepted = []
         if mode == "evaluation":
@@ -36,22 +38,10 @@ def check_batch(root):
                 feed = json.loads((folder / "raw" / f"{pk}_feed.json").read_bytes())
                 pas, _, _, warnings = reconstruct(feed)
                 row["timing_warnings"] = len(warnings)
-                if mode == "training":
-                    if any(pa["anchor_ts"] is None for pa in pas):
-                        raise ValueError("Missing first pitch")
-                else:
+                if mode == "evaluation":
                     ticker = game["ticker"]
                     path = folder / "raw" / f"{pk}_{ticker}_candles.json"
-                    candles = normalize_candles(json.loads(path.read_bytes())["candlesticks"])
-                    home = feed["gameData"]["teams"]["home"]["abbreviation"]
-                    home_contract = canonical_team(ticker.rsplit("-", 1)[1]) == home
-                    for candle in candles:
-                        bid, ask = candle["yes_bid"], candle["yes_ask"]
-                        if not home_contract:
-                            bid, ask = (1 - ask if ask is not None else None,
-                                        1 - bid if bid is not None else None)
-                        candle.update(home_bid=bid, home_ask=ask,
-                                      home_mid=(bid + ask)/2 if None not in (bid, ask) else None)
+                    candles = home_candles(json.loads(path.read_bytes())["candlesticks"], ticker, feed)
                     row["eligible_pa"] = sum(r["eligible"] for r in align_pa(pas, candles))
                     if not (row["eligible_pa"] and row["pregame_ok"]):
                         raise ValueError("missing qualifying pregame or in-game quote")

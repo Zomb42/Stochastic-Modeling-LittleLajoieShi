@@ -14,6 +14,7 @@ From the repository root:
 
 import argparse
 import json
+import os
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -80,8 +81,8 @@ def collect_batch(args):
     if other_manifest.exists():
         with other_manifest.open(encoding="utf-8-sig", newline="") as source:
             other_ids = {int(row["gamePk"]) for row in csv.DictReader(source)}
-        if other_ids.intersection(g["gamePk"] for g in games):
-            raise ValueError("Training and evaluation lists share a game")
+        if other_ids.intersection(g["gamePk"] for g in games) and not args.allow_overlap:
+            raise ValueError("Training and evaluation lists share a game (pass --allow-overlap to permit)")
     if args.games and args.games.resolve() != manifest.resolve():
         if manifest.exists():
             raise ValueError("Use the batch's existing games.csv or a new --out directory")
@@ -89,6 +90,9 @@ def collect_batch(args):
     quotes = []
     for game in games:
         pk = game["gamePk"]
+        shared = args.out / other / "raw" / f"{pk}_feed.json"
+        if args.allow_overlap and shared.exists() and not (raw / shared.name).exists():
+            os.link(shared, raw / shared.name)  # same file, no second download or copy
         feed = batch_json(raw / f"{pk}_feed.json", f"https://statsapi.mlb.com/api/v1.1/game/{pk}/feed/live")
         if feed["gamePk"] != pk or feed["gameData"]["status"]["abstractGameState"] != "Final":
             raise ValueError(f"Expected final MLB feed for {pk}")
@@ -109,12 +113,17 @@ def collect_batch(args):
             payload = json.loads(path.read_bytes())
         else:
             from urllib.error import HTTPError
+            payload = None
             for route in [f"/historical/markets/{ticker}", f"/series/KXMLBGAME/markets/{ticker}"]:
                 try:
                     payload = json.loads(download(BASE + route + "/candlesticks?" + query))
                 except HTTPError as error:
                     if error.code == 404 and route.startswith("/historical"):
                         continue
+                    if error.code == 404 and payload is not None:
+                        # Historical market exists but has no candles (sparse early 2025 markets).
+                        save_json(path, payload)
+                        break
                     raise
                 if payload["candlesticks"] or route.startswith("/series"):
                     save_json(path, payload)
@@ -143,6 +152,8 @@ def main():
     parser.add_argument("--seed-cache", type=Path, help="Optional directory of previously fetched responses")
     parser.add_argument("mode", nargs="?", choices=["pilot", "training", "evaluation"])
     parser.add_argument("--games", type=Path, help="Optional input manifest for a new batch")
+    parser.add_argument("--allow-overlap", action="store_true",
+                        help="Permit games in both lists; evaluation reuses training feeds via hard links")
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--training", dest="batch_mode", action="store_const", const="training")
     modes.add_argument("--evalutations", "--evaluations", dest="batch_mode", action="store_const", const="evaluation")

@@ -1,4 +1,8 @@
-"""Select reproducible, disjoint MLB training and market-linked evaluation lists."""
+"""Select reproducible MLB training and market-linked evaluation lists.
+
+Lists are disjoint by default. With --allow-overlap they are sampled independently, which suits the
+league-wide transition matrix (see docs/project_direction.md). A limit of "all" takes the whole pool.
+"""
 
 import argparse
 import json
@@ -66,6 +70,16 @@ def select(args):
     for g in json.loads((DATA / "summary.json").read_bytes())["mlb_price_samples"]:
         evaluation.pop(g["gamePk"], None)
     rng = random.Random(args.seed)
+    if args.allow_overlap:
+        picks = []
+        for pool, limit in [(train, args.train_limit), (evaluation, args.eval_limit)]:
+            limit = len(pool) if limit is None else limit
+            if limit > len(pool):
+                raise ValueError(f"Only {len(pool)} eligible games for a limit of {limit}")
+            picks.append(rng.sample(sorted(pool), limit))
+        return write_lists(paths, [train, evaluation], picks, args.seed)
+    if None in (args.train_limit, args.eval_limit):
+        raise ValueError('A limit of "all" requires --allow-overlap')
     if (len(train) < args.train_limit or len(evaluation) < args.eval_limit
             or len(train.keys() | evaluation.keys()) < args.train_limit + args.eval_limit):
         raise ValueError(f"Insufficient distinct eligible games: training={len(train)}, "
@@ -83,11 +97,19 @@ def select(args):
         if len(selected) == args.eval_limit:
             break
     train_ids = rng.sample(sorted(train.keys() - set(selected)), args.train_limit)
-    for path, pool, ids in zip(paths, [train, evaluation], [train_ids, selected]):
+    write_lists(paths, [train, evaluation], [train_ids, selected], args.seed)
+
+
+def write_lists(paths, pools, picks, seed):
+    for path, pool, ids in zip(paths, pools, picks):
         path.parent.mkdir(parents=True, exist_ok=True)
         rows = [pool[i] for i in sorted(ids)]
         write_csv(path, rows, list(rows[0]))
-        print(f"Selected {len(rows)} games for {path} (seed {args.seed})")
+        print(f"Selected {len(rows)} games for {path} (seed {seed})")
+
+
+def limit(value):
+    return None if value == "all" else int(value)
 
 
 if __name__ == "__main__":
@@ -97,11 +119,13 @@ if __name__ == "__main__":
             parser.add_argument(f"--{prefix}-{bound}", required=True,
                                 type=lambda s: date.fromisoformat(s).isoformat())
         aliases = ["--training"] if prefix == "train" else ["--evalutations", "--evaluations"]
-        parser.add_argument(*aliases, f"--{prefix}-limit", dest=f"{prefix}_limit", type=int, required=True)
+        parser.add_argument(*aliases, f"--{prefix}-limit", dest=f"{prefix}_limit", type=limit, required=True)
+    parser.add_argument("--allow-overlap", action="store_true",
+                        help="Sample the two lists independently so they may share games")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--out", type=Path, default=DATA)
     args = parser.parse_args()
-    if args.train_start > args.train_end or args.eval_start > args.eval_end or min(args.train_limit, args.eval_limit) < 1:
+    if args.train_start > args.train_end or args.eval_start > args.eval_end or any(n is not None and n < 1 for n in (args.train_limit, args.eval_limit)):
         parser.error("Use ordered date ranges and positive limits")
     try:
         select(args)

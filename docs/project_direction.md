@@ -1,6 +1,6 @@
 # MLB in-game win probability and Kalshi: project direction
 
-Updated November 19, 2026. **Baseball is the chosen direction** for the Little, Lajoie, and Shi stochastic-modeling project. The original NFL project outline remains useful background; the sport and research emphasis below supersede that earlier draft. Start with [README.md](../README.md) and [data_access.md](data_access.md) for collaborator setup. The current public-data workflow requires no API keys.
+Updated November 22, 2026. **Baseball is the chosen direction** for the Little, Lajoie, and Shi stochastic-modeling project. The original NFL project outline remains useful background; the sport and research emphasis below supersede that earlier draft. Start with [README.md](../README.md) and [data_access.md](data_access.md) for collaborator setup. The current public-data workflow requires no API keys.
 
 ## Central question
 
@@ -28,11 +28,51 @@ There are 24 base/out combinations within a half-inning: eight base configuratio
 
 Most variables do not need arbitrary bins. A finite implementation may still need a documented score-range truncation or extra-inning approximation. Player and pitcher effects remain possible extensions.
 
-## Pregame strength adjustment
+## Model as implemented
 
-We plan to estimate baseline plate-appearance transitions from earlier games using MLB Stats API play-by-play and the same state reconstruction used for evaluation. For each game, we will use odds available before the first pitch to set a scaling factor θ. The factor will give more probability to transitions that benefit the pregame favorite, whether it is the home or away team. The adjusted probabilities of all possible next states from any given state must still sum to one. The odds source, the mapping from odds to θ, and the rule for weighting transitions remain open modeling decisions.
+Code: `src/mlb_kalshi/model.py`. This replaces the open questions in the original pregame-adjustment outline.
 
-From each observed state, the adjusted chain gives the probability of eventually reaching a home win. During held-out games, the time-aligned Kalshi bid-ask midpoint provides a second forecast of that outcome. We will score both forecasts against the actual winner and also evaluate the baseline chain without θ on the same observations. If Kalshi supplies the pregame odds, we will identify it as a source of both pregame information and in-game comparison prices.
+- **Baseline matrix.** The model counts plate-appearance transitions from one base/out state to the next (24 states, plus "three outs") and the runs scored on each. Counts are pooled over innings, halves, and score, then divided by row totals. A plate appearance that ended the game before the third out (a walk-off or a called game) is dropped, because its full outcome is unknown.
+- **Win probability.** For each state, the half-inning chain gives the distribution of runs scored in the rest of that half-inning. A backward recursion over innings and score difference then turns those run distributions into P(home win), using regular-season rules:
+  - The bottom of the 9th or later is skipped if the home team leads.
+  - A walk-off only requires home's runs to exceed the deficit.
+  - Extra innings start with a runner on 2nd. Because every extra inning is identical, the probability of winning from a tie in extras has a closed form.
+  - With θ = 0, the first-pitch probability is exactly 50%.
+- **θ (pregame strength).** θ tilts each transition by its run value, `v = runs + RE(next) − RE(current)`, where RE is the expected runs for the rest of the half-inning. Each probability is multiplied by `exp(+θ·v)` when the home team bats and `exp(−θ·v)` when the away team bats, then each row is renormalized to sum to 1. A negative θ means the away team is favored.
+  - For each game and window, θ is the value that makes the first-pitch home win probability equal the last pregame Kalshi midpoint. That price is known before the first pitch, so no outcome information leaks in.
+  - The model and Kalshi therefore agree at first pitch. The test is whether the chain updates with the game the way the market does.
+  - The no-θ baseline is scored too, to show how much the pregame price is worth.
+  - Check on scale: a 60% favorite corresponds to about 5.0 vs 4.0 runs per 9 innings, consistent with the Pythagorean rule of thumb.
+- **Known simplification.** θ is constant all game, although starting pitchers leave. Watch whether the model–Kalshi gap grows in late innings.
+
+## Training windows and overlap
+
+Baseline windows: 2023, 2023–24, 2023–25, 2026, and 2023–26. Every window includes 2023 or later, which is after the 2023 pitch-clock, shift-ban, and base-size rule changes. Training uses every usable regular-season game, **including the games we evaluate on**. This is acceptable because the matrix is a league-wide table of a few hundred probabilities estimated from roughly 180,000 plate appearances per season. One game is about 0.04% of a season, and the table contains nothing about which team won.
+
+Two things would make held-out games necessary:
+1. tuning anything (smoothing, the θ rule, score caps) to evaluation outcomes;
+2. adding many parameters, for example per team, per pitcher, or by inning and score.
+
+A same-season window also "knows" that season's scoring level, which traders did not know as the season unfolded. Only **strictly earlier** pairs support a real-time "model beats market" claim:
+- 2023 or 2023–24 → 2025 games;
+- any window through 2025 → 2026 games.
+
+`scripts/evaluate.py` labels each pair as strictly earlier or same season. Comparing 2023–24 with 2026 on the 2026 games shows directly whether the overlap matters.
+
+## First results (November 22, 2026)
+
+Full tables: [BASELINES.md](../results/baselines/BASELINES.md) and [EVALUATION.md](../results/evaluation/EVALUATION.md). The evaluation covers 4,291 Kalshi-linked 2025–26 regular-season games and 196,625 aligned plate appearances. The 189 excluded games are early-2025 games with no qualifying pregame quote.
+
+- **Seasons look alike.** Runs per 9 innings range from 4.35 to 4.58. All five windows score the same to four decimal places, so the choice of training window does not matter in practice, and neither does the train/evaluation overlap.
+- **With θ, the chain nearly ties Kalshi.** Brier score is 0.1576 vs 0.1573 over both seasons. The gap of +0.0003 has a 95% interval of −0.0001 to +0.0007, so it is not clearly different from zero. On strictly-earlier pairs the gap is +0.0004 for 2025 and +0.0003 for 2026.
+- **Without θ, the chain is clearly worse** (gap +0.0019, interval +0.0006 to +0.0032), so the pregame price carries real information.
+- **The model's price moves with Kalshi's.** This compares the 2023–26 θ model with Kalshi at the same plate appearance.
+  - The mean absolute gap is 1.6¢, 70% of observations are within 2¢, and 96% are within 5¢.
+  - Changes between consecutive observations correlate at 0.97, and a regression of Kalshi's change on the model's change has slope 0.98.
+  - When the model moves at least 5¢, Kalshi moves in the same direction 99% of the time.
+  - Matrix exports: `results/baselines/transition_matrix_2023-26.csv` (24×25, runs collapsed) and `transitions_with_runs_2023-26.csv`.
+- **The gap does not grow in late innings** (+0.0002, +0.0005, and +0.0004 for innings 1–3, 4–6, and 7–9). Holding θ constant all game does not show up as a problem at this level of detail.
+- **Calibration.** Both forecasts are well calibrated. The model slightly overrates home teams when they are underdogs: mean forecast 0.15 vs 0.13 observed, and 0.35 vs 0.33.
 
 ## What the data investigation establishes
 
@@ -55,7 +95,7 @@ Scoring-event plots are diagnostic. Their windows can contain other plays and sh
 
 ## Analysis plan
 
-1. **Validate and freeze the sample.** Expand the six-game audit, explicitly test extra innings, walk-offs, doubleheaders, and suspended/rescheduled games, and audit per-state selection rates. Restrict exceptional settlements or model their contractual payoff separately.
+1. **Validate and freeze the sample.** *(Done for training: 4,859 of 4,860 games from 2023–24 reconstruct, including extra innings and intentional walks; the one exclusion is a rain cancellation.)* Expand the six-game audit, explicitly test extra innings, walk-offs, doubleheaders, and suspended/rescheduled games, and audit per-state selection rates. Restrict exceptional settlements or model their contractual payoff separately.
 2. **Estimate transitions.** Specify the pregame adjustment using training data and document pooling, smoothing, truncation, and absorbing outcomes. Check that the model reaches absorption and that its probabilities are sensible in obvious endgame states.
 3. **Evaluate forecasts.** Use later held-out games and compare model and Kalshi forecasts with Brier scores, log loss, and calibration plots. Normalize the timing and perspective of any third-party win-probability baseline before including it. Bootstrap by game and avoid treating correlated plate appearances as independent outcomes.
 4. **Explain differences.** Break results down by inning, score, base/out state, quote quality, and pregame strength. Model-market disagreement alone does not prove market mispricing; omitted player information and model approximation can explain it.
@@ -65,4 +105,4 @@ Scoring-event plots are diagnostic. Their windows can contain other plays and sh
 
 > We will develop an absorbing Markov-chain model of MLB game states and evaluate its in-game win probabilities against historical Kalshi prices. We will use pregame odds to adjust transition probabilities for team strength and compare the adjusted forecasts with the baseline chain and in-game market midpoints. The main objective is to study forecast calibration, accuracy, and systematic differences across game situations using conservatively aligned observations. We are not primarily pursuing latency arbitrage: possible delayed market adjustment may be explored as a secondary finding, but neither a latency advantage nor a profitable trading strategy is required for the project. Any paper-trading and bankroll analysis will account for spreads, applicable fees, and uncertainty about execution.
 
-Disclose AI assistance as required by the course, and ensure the team can explain the code, state definitions, timing rules, and conclusions. No predictive model or calibration result has been fitted yet; the completed work establishes data feasibility and a validated initial alignment pipeline.
+Disclose AI assistance as required by the course, and ensure the team can explain the code, state definitions, timing rules, and conclusions. The baseline model and evaluation scripts now exist; results are in `results/baselines/` and `results/evaluation/`.

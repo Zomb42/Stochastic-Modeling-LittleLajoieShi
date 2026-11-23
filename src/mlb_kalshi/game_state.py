@@ -79,6 +79,12 @@ def reconstruct(feed):
                 if ready is not None and ready > anchor:
                     problems.append({"pa_index": pa_index, "kind": "state_ready_after_first_pitch",
                                      "seconds": ready - anchor})
+            if event.get("details", {}).get("eventType") == "runner_placed":
+                # Extra-inning automatic runner: recorded as an event, not as a runner movement.
+                base = f"{event['base']}B"
+                if base in state["bases"]:
+                    raise ValueError(f"Placed runner finds {base} occupied in PA {pa_index}")
+                state["bases"][base] = event["player"]["id"]
             apply_movements(state, movements[event["index"]], side)
             after = snapshot(state)
             changed = before != after
@@ -102,6 +108,9 @@ def reconstruct(feed):
                     "away_score_after": state["away"],
                     "pa_scoring_flag": about.get("isScoringPlay", False)})
 
+        if anchor is None and events:
+            # No pitch (e.g. automatic intentional walk): start from the state before the final event.
+            pre_state = {k[len("before_"):]: v for k, v in event_rows[-1].items() if k.startswith("before_")}
         expected_bases = {base for key, base in [("postOnFirst", "1B"), ("postOnSecond", "2B"),
                                                 ("postOnThird", "3B")] if key in play["matchup"]}
         if set(state["bases"]) != expected_bases:
@@ -127,6 +136,8 @@ def reconstruct(feed):
             "result_after": play["result"]["event"], "description_after": play["result"].get("description")})
         previous_end = end
     final = feed["liveData"]["linescore"]["teams"]
+    if "runs" not in final["home"] or "runs" not in final["away"]:
+        raise ValueError("Feed has no final score")
     if (state["home"], state["away"]) != (final["home"]["runs"], final["away"]["runs"]):
         raise ValueError("Reconstruction differs from final linescore")
     return pa_rows, event_rows, scoring, problems

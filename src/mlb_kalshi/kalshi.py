@@ -5,7 +5,8 @@ import json
 import statistics
 import time
 from datetime import datetime, timezone
-from urllib.error import HTTPError
+from http.client import IncompleteRead
+from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 BASE = "https://external-api.kalshi.com/trade-api/v2"
@@ -21,6 +22,11 @@ def download(url):
             if error.code not in (429, 500, 502, 503, 504) or attempt == 4:
                 raise
             time.sleep(min(float(error.headers.get("Retry-After", 2 ** attempt)), 30))
+        except (IncompleteRead, URLError, TimeoutError, ConnectionError):
+            # Dropped connections are transient; HTTPError (a URLError subclass) is handled above.
+            if attempt == 4:
+                raise
+            time.sleep(2 ** attempt)
 
 
 def save_json(path, data):
