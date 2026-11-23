@@ -5,10 +5,10 @@ The current baseball project is reproducible **without sharing anyone's API secr
 ## What teammates need
 
 - Python 3.11+ and the repository.
-- Matplotlib from `requirements.txt` to regenerate the plots.
+- The packages in `requirements.txt`: numpy for the model, and matplotlib for the pilot timeline plots.
 - Internet access only when downloading a new snapshot. The included snapshot supports offline reconstruction and tests.
 
-There is no `.env` setup and no credentials file to request from another teammate. Coinbase is unrelated to this MLB project; do not copy credentials or private keys from the older HFT project.
+There is no `.env` setup and no credentials file to request from another teammate.
 
 ## Public Kalshi market data
 
@@ -69,6 +69,6 @@ Kalshi's [order-book WebSocket channel requires authentication](https://docs.kal
 
 If that extension becomes useful, each teammate should create their own account/API key and keep the private key locally. Select the narrowest permissions available for the task. Another option is to run one collector under its owner's account and share its permitted public-data outputs, rather than distributing the owner's account credentials.
 
-**Do not send teammates your personal Kalshi or Coinbase secret files, even just to avoid putting them in a public repository.** A private repository, email attachment, or direct message still gives recipients copies of those account credentials. The [Kalshi key guide](https://docs.kalshi.com/getting_started/api_keys) describes the public/private key design; the private signing key stays private.
+**Do not send teammates your personal Kalshi secret files, even just to avoid putting them in a public repository.** A private repository, email attachment, or direct message still gives recipients copies of those account credentials. The [Kalshi key guide](https://docs.kalshi.com/getting_started/api_keys) describes the public/private key design; the private signing key stays private.
 
-The repository's `.gitignore` excludes secret directories, PEM/private-key files, environment files, and common credential JSON filenames. Ignore rules do not remove files already committed. If a real secret has previously been exposed, revoke/rotate it with the provider and address any repository history containing it. This migration does not inspect or modify the older HFT account credentials.
+The repository's `.gitignore` excludes secret directories, PEM/private-key files, environment files, and common credential JSON filenames. Ignore rules do not remove files already committed. If a real secret has previously been exposed, revoke/rotate it with the provider and address any repository history containing it.

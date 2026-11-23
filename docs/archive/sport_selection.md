@@ -1,10 +1,12 @@
 # Choosing NFL or MLB for the stochastic-modeling project
 
+> **Archived November 23, 2026.** Why MLB was chosen over the NFL (Kalshi catalog sizes, feed timing). Background only; current work is in [model_and_results.md](../model_and_results.md).
+
 Checked October 27, 2026. Raw public API responses, normalized price CSVs, and measured results are saved in `data/`. All operations were read-only.
 
-**Decision: proceed with MLB for the historical absorbing-Markov-chain study.** Its Kalshi catalog is about 9.6 times larger, the game-state structure is a good fit, and the sampled MLB play feeds supply UTC timestamps. The NFL investigation is retained as comparison evidence. Collaborators can reproduce the public-data workflow without account keys; see [data_access.md](data_access.md).
+**Decision: proceed with MLB for the historical absorbing-Markov-chain study.** Its Kalshi catalog is about 9.6 times larger, the game-state structure is a good fit, and the sampled MLB play feeds supply UTC timestamps. The NFL investigation is retained as comparison evidence. Collaborators can reproduce the public-data workflow without account keys; see [data_access.md](../data_access.md).
 
-The current [project direction](project_direction.md) emphasizes forecast accuracy, calibration, and model-market differences. Latency arbitrage is a possible exploratory extension, not the main goal or a required result. The follow-up [complete-game alignment audit](../results/pilot_alignment/ALIGNMENT_AUDIT.md) reconstructs six games and filters comparisons to observations representing the same recorded game state.
+The current [project direction](project_direction.md) emphasizes forecast accuracy, calibration, and model-market differences. Latency arbitrage is a possible exploratory extension, not the main goal or a required result. The follow-up [complete-game alignment audit](../../results/pilot_alignment/ALIGNMENT_AUDIT.md) reconstructs six games and filters comparisons to observations representing the same recorded game state.
 
 ## How far the Kalshi data goes
 

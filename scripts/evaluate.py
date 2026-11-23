@@ -52,7 +52,10 @@ def observations(batch, models):
         fitted = {}
         for name, (M, RE, base, thetas, curve) in models.items():
             theta = solve_theta(pregame, thetas, curve)
-            fitted[name] = (base, WinModel(M, theta, RE))
+            tilted = WinModel(M, theta, RE)
+            if abs(tilted.pregame() - pregame) > 1e-3:
+                raise ValueError(f"theta for {pk} misses the pregame price: {tilted.pregame()} vs {pregame}")
+            fitted[name] = (base, tilted)
             game_row[f"theta_{name}"] = round(theta, 5)
         game_rows.append(game_row)
         for r in aligned:
@@ -93,6 +96,22 @@ def summarize(obs, forecasts, n_boot=1000, seed=0):
         out[name] = {"brier": brier.mean(), "log_loss": logloss.mean(), "brier_minus_kalshi": gap.mean(),
                      "gap_lo": np.percentile(boot, 2.5), "gap_hi": np.percentile(boot, 97.5)}
     return out
+
+
+def movement(obs, name):
+    """How closely the model's price tracks Kalshi's, in level and in changes within a game."""
+    m = np.array([o[name] for o in obs], float)
+    k = np.array([o["kalshi"] for o in obs], float)
+    games = np.array([o["gamePk"] for o in obs])
+    gap = np.abs(m - k)
+    same_game = games[1:] == games[:-1]            # consecutive observations in one game
+    dm, dk = np.diff(m)[same_game], np.diff(k)[same_game]
+    big = np.abs(dm) >= 0.05
+    return {"mean_abs_gap": gap.mean(), "median_abs_gap": np.median(gap),
+            "within_2c": (gap <= 0.02).mean(), "within_5c": (gap <= 0.05).mean(),
+            "changes": len(dm), "change_corr": np.corrcoef(dm, dk)[0, 1],
+            "change_slope": np.polyfit(dm, dk, 1)[0], "big_moves": int(big.sum()),
+            "big_same_direction": (np.sign(dm[big]) == np.sign(dk[big])).mean()}
 
 
 def calibration(obs, name, bins=10):
@@ -155,7 +174,16 @@ def main():
             g = r[main_model]
             lines.append(f"| {label} | {len(subset):,} | {r['kalshi']['brier']:.4f} | {g['brier']:.4f} | "
                          f"{g['brier_minus_kalshi']:+.4f} ({g['gap_lo']:+.4f}, {g['gap_hi']:+.4f}) |")
-    lines += ["", f"## Calibration (all seasons)", "",
+    mv = movement(obs, main_model)
+    report["movement"] = mv
+    lines += ["", f"## Price movement (all seasons): {main_model} vs Kalshi at the same plate appearance", "",
+              "| Measure | Value |", "|---|---|",
+              f"| Mean / median absolute gap | {100 * mv['mean_abs_gap']:.1f}¢ / {100 * mv['median_abs_gap']:.1f}¢ |",
+              f"| Share within 2¢ / 5¢ | {mv['within_2c']:.0%} / {mv['within_5c']:.0%} |",
+              f"| Correlation of changes between consecutive observations (n = {mv['changes']:,}) | {mv['change_corr']:.3f} |",
+              f"| Slope of Kalshi change on model change | {mv['change_slope']:.3f} |",
+              f"| When the model moves ≥5¢ (n = {mv['big_moves']:,}), Kalshi moves the same way | {mv['big_same_direction']:.1%} |"]
+    lines += ["", "## Calibration (all seasons)", "",
               "Within each forecast bin: mean forecast vs observed home win rate.", "",
               "| Bin | Kalshi n | Kalshi mean | Kalshi actual | Model n | Model mean | Model actual |",
               "|---|---|---|---|---|---|---|"]

@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from src.mlb_kalshi.model import (K, WinModel, normalize, read_transitions, run_expectancy,
+from src.mlb_kalshi.model import (normalize, read_transitions, run_expectancy,
                                   solve_theta, theta_grid, transition_counts)
 
 WINDOWS = {"2023": {"2023"}, "2023-24": {"2023", "2024"}, "2023-25": {"2023", "2024", "2025"},
@@ -28,6 +28,30 @@ def fit_windows(paths):
     windows = {name: sum(by_season[s] for s in members)
                for name, members in WINDOWS.items() if members <= set(seasons)}
     return seasons, by_season, windows
+
+
+def state_name(s):
+    return "3 outs" if s == 24 else f"{s // 8} out {BASES[s % 8]}"
+
+
+def export_matrix(C, out, label):
+    M = normalize(C)
+    RE = run_expectancy(M)
+    P = M.sum(axis=0)
+    with (out / f"transition_matrix_{label}.csv").open("w", newline="") as dest:
+        writer = csv.writer(dest)
+        writer.writerow(["from \\ to", "plate_appearances", *[state_name(s) for s in range(25)],
+                         "expected_runs_rest_of_inning"])
+        for s in range(24):
+            writer.writerow([state_name(s), int(C[:, s].sum()), *np.round(P[s], 4), round(RE[s], 3)])
+    with (out / f"transitions_with_runs_{label}.csv").open("w", newline="") as dest:
+        writer = csv.writer(dest)
+        writer.writerow(["from", "to", "runs", "count", "probability"])
+        for s in range(24):
+            for r in range(C.shape[0]):
+                for n in range(25):
+                    if C[r, s, n]:
+                        writer.writerow([state_name(s), state_name(n), r, int(C[r, s, n]), round(M[r, s, n], 5)])
 
 
 def main():
@@ -63,6 +87,11 @@ def main():
         gap = np.abs(RE[name][:24] - ref[:24]).max() if ref is not None else float("nan")
         lines.append(f"| {name} | {int(C.sum()):,} | {9 * RE[name][0]:.2f} | {gap:.3f} | "
                      f"{solve_theta(0.6, thetas, pregame):+.4f} |")
+    if "2023-26" in windows:
+        export_matrix(windows["2023-26"], args.out, "2023-26")
+        lines += ["", "Matrix exports (2023-26 window): `transition_matrix_2023-26.csv` (24 x 25 probabilities, "
+                  "runs collapsed, plus run expectancy) and `transitions_with_runs_2023-26.csv` (every observed "
+                  "transition with its run count)."]
     (args.out / "BASELINES.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 

@@ -160,10 +160,18 @@ class WinModel:
         return float(self.top[1][D])
 
 
-def theta_grid(M, lo=-1.5, hi=1.5, n=601):
+def theta_grid(M, lo=-0.6, hi=0.6, n=241):
+    """First-pitch P(home win) on a theta grid. |theta| <= 0.6 covers pregame prices of about 1-99%.
+
+    Much larger |theta| is avoided: the strong team's runs then exceed the K-run cap often enough
+    that the truncated curve stops increasing, and inversion needs a strictly increasing curve.
+    """
     RE = run_expectancy(M)
     thetas = np.linspace(lo, hi, n)
-    return thetas, np.array([WinModel(M, t, RE).pregame() for t in thetas])
+    pregame = np.array([WinModel(M, t, RE).pregame() for t in thetas])
+    if not np.all(np.diff(pregame) > 0):
+        raise ValueError("First-pitch win probability is not increasing on the theta grid")
+    return thetas, pregame
 
 
 def solve_theta(target, thetas, pregame):

@@ -24,3 +24,5 @@ Runs per 9 innings is 9 x RE(0 outs, empty). θ for 60% is the strength factor t
 | window 2023-25 | 550,170 | 4.45 | 0.044 | +0.0575 |
 | window 2026 | 184,124 | 4.44 | 0.108 | +0.0573 |
 | window 2023-26 | 734,294 | 4.45 | 0.061 | +0.0574 |
+
+Matrix exports (2023-26 window): `transition_matrix_2023-26.csv` (24 x 25 probabilities, runs collapsed, plus run expectancy) and `transitions_with_runs_2023-26.csv` (every observed transition with its run count).

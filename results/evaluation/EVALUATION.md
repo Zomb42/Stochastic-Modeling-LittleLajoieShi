@@ -59,6 +59,16 @@ Brier score = mean squared error of the probability against the 0/1 outcome (low
 | 7-9 | 62,186 | 0.0942 | 0.0946 | +0.0004 (-0.0001, +0.0009) |
 | 10+ | 1,580 | 0.1845 | 0.1814 | -0.0031 (-0.0066, +0.0006) |
 
+## Price movement (all seasons): 2023-26_theta vs Kalshi at the same plate appearance
+
+| Measure | Value |
+|---|---|
+| Mean / median absolute gap | 1.6¢ / 1.1¢ |
+| Share within 2¢ / 5¢ | 71% / 96% |
+| Correlation of changes between consecutive observations (n = 192,334) | 0.971 |
+| Slope of Kalshi change on model change | 0.981 |
+| When the model moves ≥5¢ (n = 48,953), Kalshi moves the same way | 99.3% |
+
 ## Calibration (all seasons)
 
 Within each forecast bin: mean forecast vs observed home win rate.
