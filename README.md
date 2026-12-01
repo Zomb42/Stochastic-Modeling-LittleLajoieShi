@@ -16,7 +16,7 @@ Little, Lajoie, and Shi: an absorbing Markov-chain model of MLB games, compared 
 - **Timing.** One forecast per plate appearance, at its first pitch: a median of 3.1 minutes apart within a game. Nothing is averaged before scoring.
 - **Held-out validation.** Fitted on 2023–24 only, the chain matches 2025–26 half-innings closely (a runner reaches third base in 21.8% of half-innings in both). It underestimates big innings and blowouts and produces too many one-run games and extra innings.
 
-[Model and results](docs/model_and_results.md) · [Terms used](docs/model_and_results.md#1-terms-used-in-this-report) · [Evaluation tables](results/evaluation/EVALUATION.md) · [Simulation and validation](results/simulation/SIMULATION.md) · [Baseline tables](results/baselines/BASELINES.md) · [Response to review](docs/feedback_response.md) · [Data access](docs/data_access.md) · [Pilot alignment audit](results/pilot_alignment/ALIGNMENT_AUDIT.md) · [Team Drive](https://drive.google.com/drive/u/0/folders/1qFKVdHoFIpQGWxynndH0BruPZODYs43z)
+[Model and results](docs/model_and_results.md) · [Terms used](docs/model_and_results.md#1-terms-used-in-this-report) · [Evaluation tables](results/evaluation/EVALUATION.md) · [Simulation and validation](results/simulation/SIMULATION.md) · [Baseline tables](results/baselines/BASELINES.md) · [Documentation of changes](docs/documentation.md) · [Data access](docs/data_access.md) · [Pilot alignment audit](results/pilot_alignment/ALIGNMENT_AUDIT.md) · [Team Drive](https://drive.google.com/drive/u/0/folders/1qFKVdHoFIpQGWxynndH0BruPZODYs43z)
 
 ## Setup
 
