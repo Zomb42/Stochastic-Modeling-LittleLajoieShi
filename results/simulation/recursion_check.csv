@@ -1,0 +1,11 @@
+situation,theta,exact,simulated,std_error,z,games
+"First pitch, even teams",0.0,0.5,0.50048,0.00112,0.42,200000
+"First pitch, 60% favorite at home",0.0574,0.59993,0.59806,0.0011,-1.7,200000
+"First pitch, BAL at LAD example (71.5%)",0.129,0.71488,0.71437,0.00101,-0.51,200000
+"First pitch, away team favored",-0.2,0.19027,0.19065,0.00088,0.43,200000
+"Top 3, 1 out, empty, home down 1 (BAL at LAD)",0.129,0.60305,0.60084,0.0011,-2.01,200000
+"Bottom 5, 2 out, runner on 1st, home down 3 (BAL at LAD)",0.129,0.27656,0.27763,0.001,1.07,200000
+"Top 7, 0 out, empty, tied",0.0574,0.56362,0.56341,0.00111,-0.2,200000
+"Bottom 9, 1 out, runner on 2nd, home down 1",0.0,0.28142,0.28188,0.00101,0.46,200000
+"Bottom 9, 2 out, runners on 1st and 3rd, home down 1 (BAL at LAD)",0.129,0.26547,0.26495,0.00099,-0.52,200000
+"Top 10, 0 out, runner on 2nd, tied",0.0,0.5,0.50096,0.00112,0.86,200000

@@ -92,8 +92,8 @@ def main():
         lines += ["", "Matrix exports (2023-26 window): `transition_matrix_2023-26.csv` (24 x 25 probabilities, "
                   "runs collapsed, plus run expectancy) and `transitions_with_runs_2023-26.csv` (every observed "
                   "transition with its run count)."]
-    (args.out / "BASELINES.md").write_text("\n".join(lines) + "\n")
-    print("\n".join(lines))
+    (args.out / "BASELINES.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"Wrote {args.out / 'BASELINES.md'}")
 
 
 if __name__ == "__main__":

@@ -62,6 +62,21 @@ def transition_counts(rows):
     return C
 
 
+def counts_from_export(path):
+    """Rebuild C[r, s, s'] from a transitions_with_runs_*.csv export written by scripts.fit_baselines."""
+    def parse(name):
+        if name == "3 outs":
+            return END
+        outs, _, bases = name.split()
+        return int(outs) * 8 + sum(bit for char, bit in zip(bases, (1, 2, 4)) if char != "_")
+
+    C = np.zeros((MAX_RUNS_PA + 1, N_STATES, N_STATES))
+    with Path(path).open(newline="", encoding="utf-8") as source:
+        for row in csv.DictReader(source):
+            C[int(row["runs"]), parse(row["from"]), parse(row["to"])] = float(row["count"])
+    return C
+
+
 def normalize(C):
     totals = C.sum(axis=(0, 2))
     if (totals[:END] == 0).any():

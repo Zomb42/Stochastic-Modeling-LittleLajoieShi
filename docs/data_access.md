@@ -5,7 +5,7 @@ The current baseball project is reproducible **without sharing anyone's API secr
 ## What teammates need
 
 - Python 3.11+ and the repository.
-- The packages in `requirements.txt`: numpy for the model, and matplotlib for the pilot timeline plots.
+- The packages in `requirements.txt`: numpy for the model and simulation, and matplotlib for the pilot and game timeline plots.
 - Internet access only when downloading a new snapshot. The included snapshot supports offline reconstruction and tests.
 
 There is no `.env` setup and no credentials file to request from another teammate.

@@ -13,8 +13,10 @@ Little, Lajoie, and Shi: an absorbing Markov-chain model of MLB games, compared 
 - **Price tracking.** The model's price tracks the market. The mean gap is 1.6¢, and changes between plate appearances correlate at 0.97.
 - **Training window.** It doesn't matter: 2023, 2023–24, 2023–25, 2026, and 2023–26 give the same results.
 - **Calibration.** Both forecasts are well calibrated. Both slightly overstate the home team in the 10–40% and 60–70% ranges, the model by about 2 points.
+- **Timing.** One forecast per plate appearance, at its first pitch: a median of 3.1 minutes apart within a game. Nothing is averaged before scoring.
+- **Held-out validation.** Fitted on 2023–24 only, the chain matches 2025–26 half-innings closely (a runner reaches third base in 21.8% of half-innings in both). It underestimates big innings and blowouts and produces too many one-run games and extra innings.
 
-[Model and results](docs/model_and_results.md) · [Evaluation tables](results/evaluation/EVALUATION.md) · [Baseline tables](results/baselines/BASELINES.md) · [Data access](docs/data_access.md) · [Pilot alignment audit](results/pilot_alignment/ALIGNMENT_AUDIT.md) · [Team Drive](https://drive.google.com/drive/u/0/folders/1qFKVdHoFIpQGWxynndH0BruPZODYs43z)
+[Model and results](docs/model_and_results.md) · [Terms used](docs/model_and_results.md#1-terms-used-in-this-report) · [Evaluation tables](results/evaluation/EVALUATION.md) · [Simulation and validation](results/simulation/SIMULATION.md) · [Baseline tables](results/baselines/BASELINES.md) · [Response to review](docs/feedback_response.md) · [Data access](docs/data_access.md) · [Pilot alignment audit](results/pilot_alignment/ALIGNMENT_AUDIT.md) · [Team Drive](https://drive.google.com/drive/u/0/folders/1qFKVdHoFIpQGWxynndH0BruPZODYs43z)
 
 ## Setup
 
@@ -47,22 +49,27 @@ python -m src.mlb_kalshi.collect --evaluations --out $batch --allow-overlap
 python -m scripts.check_usability --inputs $batch
 python -m scripts.build_transitions --inputs "$batch/training" --games "$batch/training/usable_games.csv"
 
-# Results (about 2 minutes)
+# Results (evaluate fits θ for every game under five training windows: about 1¾ hours on a laptop; simulate about 12 minutes)
 python -m scripts.fit_baselines --transitions data_local/train2023_2024/training/transitions.csv data_local/seasons2025_2026/training/transitions.csv
 python -m scripts.evaluate --transitions data_local/train2023_2024/training/transitions.csv data_local/seasons2025_2026/training/transitions.csv --eval-batch data_local/seasons2025_2026
+
+# Simulation and held-out validation: train 2023–24, validate on 2025–26
+python -m scripts.simulate --train data_local/train2023_2024/training/transitions.csv --validate data_local/seasons2025_2026/training/transitions.csv --eval-batch data_local/seasons2025_2026
 ```
 
 **Notes on the commands:**
-- **Training and evaluation overlap.** `--allow-overlap` lets the training and evaluation lists share games, which is appropriate for a league-wide matrix (see [the reasoning](docs/model_and_results.md#evaluation-design)). The evaluation collector hard-links the training feeds instead of downloading them again.
+- **Training and evaluation overlap.** `--allow-overlap` lets the training and evaluation lists share games, which is appropriate for a league-wide matrix (see [the reasoning](docs/model_and_results.md#65-training-and-evaluation-design)). The evaluation collector hard-links the training feeds instead of downloading them again.
 - **Evaluation list for 2023–24.** The 2023–24 batch also writes an evaluation list, but it is never collected.
 - **Excluded games.** `usability.csv` in each batch lists excluded games and the reason for each.
 - **Caching.** Collectors cache every response, so an interrupted run can simply be restarted.
 - **Disjoint lists.** Without `--allow-overlap`, `select_games` takes numbered random samples (with `--seed`) and keeps the two lists disjoint.
 
-The original six-game alignment audit runs offline from the included snapshot in `data/`:
+These run offline from the committed files: the original six-game alignment audit, the plate-by-plate timeline of the snapshot evaluation game, and part A of the simulation (exact recursion vs simulated games).
 
 ```
 python -m scripts.audit_alignment --out results/local [--plots]
+python -m scripts.game_timeline --batch data --game 777486
+python -m scripts.simulate --out results/local/simulation
 ```
 
 ## Repository layout
@@ -71,15 +78,20 @@ python -m scripts.audit_alignment --out results/local [--plots]
 | --- | --- |
 | `src/mlb_kalshi/game_state.py` | Rebuilds outs, runners, and score at every plate appearance from an MLB feed and checks them against MLB |
 | `src/mlb_kalshi/model.py` | Transition matrix, θ tilt, and win-probability calculation |
+| `src/mlb_kalshi/metrics.py` | MSPE (Brier), game-weighted MSPE, distance from Kalshi, and game-bootstrap intervals, with the formulas in the docstring |
+| `src/mlb_kalshi/simulate.py` | Monte Carlo simulation of half-innings and whole games from the transition matrix |
+| `src/mlb_kalshi/path_stats.py` | Exact absorbing-chain path statistics (fundamental matrix, hitting probabilities) and the same statistics from observed games |
 | `src/mlb_kalshi/alignment.py` | Matches each plate appearance to the last valid Kalshi quote before it |
 | `src/mlb_kalshi/collect.py`, `kalshi.py` | MLB and Kalshi downloads (cached) and candle helpers |
 | `scripts/select_games.py` | Writes the training and evaluation game lists for a batch |
 | `scripts/check_usability.py` | Flags games that fail reconstruction or lack qualifying quotes |
 | `scripts/build_transitions.py` | Writes one row per plate appearance (state before, state after, runs, season) |
 | `scripts/fit_baselines.py` | Run expectancy by season and window, plus matrix exports, written to `results/baselines/` |
-| `scripts/evaluate.py` | Brier score, log loss, calibration, and price movement against Kalshi, written to `results/evaluation/` |
+| `scripts/evaluate.py` | MSPE, log loss, calibration, timing, and price movement against Kalshi, written to `results/evaluation/` |
+| `scripts/simulate.py` | Recursion check by simulation, and held-out validation of path statistics, written to `results/simulation/` |
+| `scripts/game_timeline.py` | One game plate appearance by plate appearance: chain vs Kalshi, written to `results/timelines/` |
 | `scripts/audit_alignment.py` | Six-game pilot audit and timelines |
-| `tests/` | Game-state reconstruction, quote timing, and model tests |
+| `tests/` | Game-state reconstruction, quote timing, model, simulation, and metric tests |
 | `data/` | Small included snapshot: market catalogs, schedules, team matching, and pilot games |
-| `results/` | Generated reports. `results/evaluation/observations.csv` (28 MB) is not committed; rerun `evaluate` to create it |
+| `results/` | Generated reports. `results/evaluation/predictions_by_pa.csv.gz` holds every scored plate appearance with Kalshi's price and the model's forecasts. The full `observations.csv` (every training window) is not committed; rerun `evaluate` to create it |
 | `docs/archive/` | Proposal-era scope and sport-selection notes |
