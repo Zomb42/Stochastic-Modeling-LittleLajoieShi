@@ -15,6 +15,7 @@ Little, Lajoie, and Shi: an absorbing Markov-chain model of MLB games, compared 
 - **Calibration.** Both forecasts are well calibrated. Both slightly overstate the home team in the 10–40% and 60–70% ranges, the model by about 2 points.
 - **Timing.** One forecast per plate appearance, at its first pitch: a median of 3.1 minutes apart within a game. Nothing is averaged before scoring.
 - **Held-out validation.** Fitted on 2023–24 only, the chain matches 2025–26 half-innings closely (a runner reaches third base in 21.8% of half-innings in both). It underestimates big innings and blowouts and produces too many one-run games and extra innings.
+- **Situational matrices and fading θ.** Nine matrices (inning group × behind/tied/ahead) show a real late-game effect and fix most of the simulated one-run-game and blowout misses, but improve forecasts by only 0.0001 (not significant). A θ that fades during the game does not help ([section 9](docs/model_and_results.md#9-situational-matrices-and-a-fading-θ)).
 
 [Model and results](docs/model_and_results.md) · [Terms used](docs/model_and_results.md#1-terms-used-in-this-report) · [Evaluation tables](results/evaluation/EVALUATION.md) · [Simulation and validation](results/simulation/SIMULATION.md) · [Baseline tables](results/baselines/BASELINES.md) · [Documentation of changes](docs/documentation.md) · [Data access](docs/data_access.md) · [Pilot alignment audit](results/pilot_alignment/ALIGNMENT_AUDIT.md) · [Team Drive](https://drive.google.com/drive/u/0/folders/1qFKVdHoFIpQGWxynndH0BruPZODYs43z)
 
@@ -55,6 +56,9 @@ python -m scripts.evaluate --transitions data_local/train2023_2024/training/tran
 
 # Simulation and held-out validation: train 2023–24, validate on 2025–26
 python -m scripts.simulate --train data_local/train2023_2024/training/transitions.csv --validate data_local/seasons2025_2026/training/transitions.csv --eval-batch data_local/seasons2025_2026
+
+# Situational matrices and fading θ (a few minutes on 8 cores; reuses results/evaluation/predictions_by_pa.csv.gz)
+python -m scripts.situational --transitions data_local/train2023_2024/training/transitions.csv data_local/seasons2025_2026/training/transitions.csv
 ```
 
 **Notes on the commands:**
@@ -78,6 +82,7 @@ python -m scripts.simulate --out results/local/simulation
 | --- | --- |
 | `src/mlb_kalshi/game_state.py` | Rebuilds outs, runners, and score at every plate appearance from an MLB feed and checks them against MLB |
 | `src/mlb_kalshi/model.py` | Transition matrix, θ tilt, and win-probability calculation |
+| `src/mlb_kalshi/situational.py` | Extension of `model.py`: a matrix per inning group × score situation, and a θ that fades by inning |
 | `src/mlb_kalshi/metrics.py` | MSPE (Brier), game-weighted MSPE, distance from Kalshi, and game-bootstrap intervals, with the formulas in the docstring |
 | `src/mlb_kalshi/simulate.py` | Monte Carlo simulation of half-innings and whole games from the transition matrix |
 | `src/mlb_kalshi/path_stats.py` | Exact absorbing-chain path statistics (fundamental matrix, hitting probabilities) and the same statistics from observed games |
@@ -89,6 +94,7 @@ python -m scripts.simulate --out results/local/simulation
 | `scripts/fit_baselines.py` | Run expectancy by season and window, plus matrix exports, written to `results/baselines/` |
 | `scripts/evaluate.py` | MSPE, log loss, calibration, timing, and price movement against Kalshi, written to `results/evaluation/` |
 | `scripts/simulate.py` | Recursion check by simulation, and held-out validation of path statistics, written to `results/simulation/` |
+| `scripts/situational.py` | Situational matrices and fading θ: are the matrices different, do they forecast better, do they fix the simulation misses; written to `results/situational/` |
 | `scripts/game_timeline.py` | One game plate appearance by plate appearance: chain vs Kalshi, written to `results/timelines/` |
 | `scripts/audit_alignment.py` | Six-game pilot audit and timelines |
 | `tests/` | Game-state reconstruction, quote timing, model, simulation, and metric tests |

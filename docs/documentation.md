@@ -37,7 +37,7 @@ I rewrote it to answer each point in Daniele's email:
      - it ignores batting order across innings
      - it misreads extra-inning strategy
      - it produces too many one-run games and too few blowouts
-7. **Two-level HMM (§9):** written up as a plan; not implemented.
+7. **Two-level HMM (now §10):** written up as a plan; not implemented.
 
 ## Code
 
@@ -68,3 +68,9 @@ I rewrote it to answer each point in Daniele's email:
 I re-downloaded all the data from scratch. Every count, every game's θ, and every MSPE number matches the earlier run exactly.
 
 **Not done:** the HMM implementation, opening a pull request, and scheduling the meeting with Daniele.
+
+## December 3 additions
+
+- **Situational matrices and fading θ** (report §9, `results/situational/`): new `src/mlb_kalshi/situational.py`, `scripts/situational.py`, and `tests/test_situational.py` (7 tests). With one matrix and no fading, it reproduces the original forecasts to within 5 × 10⁻⁷.
+- **`model.py`:** the per-row transition logic moved into `transition_of`; `transition_counts` gives the same counts.
+- The report's sections 9–12 became 10–13.

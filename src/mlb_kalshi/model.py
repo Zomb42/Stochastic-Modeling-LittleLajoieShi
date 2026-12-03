@@ -42,23 +42,30 @@ def read_transitions(paths, seasons=None):
     return rows
 
 
+def transition_of(row):
+    """(runs, s, s') for one PA row, or None when the PA's full outcome is unknown."""
+    s = state_index(row["outs"], row["bases"])
+    if row["terminal"]:
+        if int(row["next_outs"]) < 3:
+            return None   # walk-off or called game: the PA's full outcome is unknown
+        nxt = END         # game ended on the third out
+    elif (row["next_inning"], row["next_half"]) != (row["inning"], row["half"]):
+        nxt = END
+    else:
+        nxt = state_index(row["next_outs"], row["next_bases"])
+    runs = int(row["runs"])
+    if not 0 <= runs <= MAX_RUNS_PA or (nxt != END and nxt // 8 < s // 8):
+        raise ValueError(f"Impossible transition in game {row['gamePk']} PA {row['pa_index']}")
+    return runs, s, nxt
+
+
 def transition_counts(rows):
     """Count PA transitions within a half-inning: C[r, s, s']."""
     C = np.zeros((MAX_RUNS_PA + 1, N_STATES, N_STATES))
     for row in rows:
-        s = state_index(row["outs"], row["bases"])
-        if row["terminal"]:
-            if int(row["next_outs"]) < 3:
-                continue  # walk-off or called game: the PA's full outcome is unknown
-            nxt = END     # game ended on the third out
-        elif (row["next_inning"], row["next_half"]) != (row["inning"], row["half"]):
-            nxt = END
-        else:
-            nxt = state_index(row["next_outs"], row["next_bases"])
-        runs = int(row["runs"])
-        if not 0 <= runs <= MAX_RUNS_PA or (nxt != END and nxt // 8 < s // 8):
-            raise ValueError(f"Impossible transition in game {row['gamePk']} PA {row['pa_index']}")
-        C[runs, s, nxt] += 1
+        t = transition_of(row)
+        if t is not None:
+            C[t] += 1
     return C
 
 

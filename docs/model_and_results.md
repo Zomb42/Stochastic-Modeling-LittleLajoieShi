@@ -1,8 +1,8 @@
 # Markov-chain win probability vs Kalshi: model and results
 
-Little, Lajoie, and Shi. Updated November 30, 2026.
+Little, Lajoie, and Shi. Updated December 3, 2026.
 
-Generated tables: [EVALUATION.md](../results/evaluation/EVALUATION.md) (model vs Kalshi), [SIMULATION.md](../results/simulation/SIMULATION.md) (simulation and held-out validation), [BASELINES.md](../results/baselines/BASELINES.md) (transition matrices by season). Summary of changes made for the November review: [documentation.md](documentation.md).
+Generated tables: [EVALUATION.md](../results/evaluation/EVALUATION.md) (model vs Kalshi), [SIMULATION.md](../results/simulation/SIMULATION.md) (simulation and held-out validation), [SITUATIONAL.md](../results/situational/SITUATIONAL.md) (situational matrices and fading θ), [BASELINES.md](../results/baselines/BASELINES.md) (transition matrices by season). Summary of changes made for the November review: [documentation.md](documentation.md).
 
 **Contents**
 
@@ -14,10 +14,11 @@ Generated tables: [EVALUATION.md](../results/evaluation/EVALUATION.md) (model vs
 6. [How predictions are made and scored](#6-how-predictions-are-made-and-scored)
 7. [Results: Markov chain vs Kalshi](#7-results-markov-chain-vs-kalshi)
 8. [Simulation results and validation on held-out games](#8-simulation-results-and-validation-on-held-out-games)
-9. [Planned extension: two-regime hidden Markov model](#9-planned-extension-two-regime-hidden-markov-model)
-10. [Limitations](#10-limitations)
-11. [Next steps](#11-next-steps)
-12. [Reproduce](#12-reproduce)
+9. [Situational matrices and a fading θ](#9-situational-matrices-and-a-fading-θ)
+10. [Planned extension: two-regime hidden Markov model](#10-planned-extension-two-regime-hidden-markov-model)
+11. [Limitations](#11-limitations)
+12. [Next steps](#12-next-steps)
+13. [Reproduce](#13-reproduce)
 
 ## 1. Terms used in this report
 
@@ -100,6 +101,7 @@ The model starts each game at Kalshi's pregame price, then updates at every plat
 - **Price movement.** The model's in-game price is usually within 2¢ of Kalshi's, and its changes from one plate appearance to the next correlate with Kalshi's at 0.97.
 - **Pregame odds matter.** Without θ the model starts every game at 50% and is clearly worse.
 - **Held-out validation.** Fitted on 2023–24 only, the chain reproduces average half-innings in 2025–26 almost exactly: a runner reaches third base in 21.8% of half-innings in both. It misses in specific places: it underestimates runs after the first batters of an inning reach base, ignores lineup order across innings, misreads extra-inning strategy, and produces too many one-run games and too few blowouts (section 8).
+- **Situational matrices and a fading θ.** Splitting the matrix by inning and score shows a real late-game effect: in innings 7–9, trailing teams score 0.10 fewer runs per half-inning than leading teams, even in evenly matched games. Nine matrices fix most of the simulated one-run-game and blowout misses, but forecasts improve by only 0.0001 (not significant). A θ that fades during the game does not help (section 9).
 
 ## 3. Data
 
@@ -153,7 +155,7 @@ Left out, and why:
 |---|---|
 | Ball-strike count | Always 0–0 at a PA's first pitch, which is when forecasts are made |
 | Batter, pitcher, lineup position | 24 states × hundreds of players leaves almost no data per cell. Team quality for the whole game enters through θ (section 5) |
-| Pitch count, bullpen use, fatigue | Not in the play-by-play state; a known limitation (section 10) |
+| Pitch count, bullpen use, fatigue | Not in the play-by-play state; a known limitation (section 11) |
 | Clock time | Baseball has no clock; time between PAs carries no information about the winner once the state is known |
 
 **Modeling assumption.** The outcome of a plate appearance depends only on the current base/out state: not on the inning, the score, which team bats (before θ), or the history of the game. Under this assumption one 24-state kernel generates every transition of the full 38,880-state chain. Section 8 tests the assumption on held-out games.
@@ -314,7 +316,7 @@ Data: [2026-06-20_BAL_at_LAD_823937.csv](../results/timelines/2026-06-20_BAL_at_
 
 - θ is fixed for the game. When the starting pitcher leaves, part of the pregame edge may leave with the starter; the chain cannot see that, and the market can.
 - θ is one number for hitting and pitching together. Separate offense and defense parameters would need a second pregame input that Kalshi does not price.
-- Alternatives we considered: (a) shift the final probability on the log-odds scale so it starts at p₀ (simpler, but the edge would not fade as the game shortens); (b) fit team-specific kernels (too little data per team per state). The logit shift is a useful baseline to add (section 11).
+- Alternatives we considered: (a) shift the final probability on the log-odds scale so it starts at p₀ (simpler, but the edge would not fade as the game shortens); (b) fit team-specific kernels (too little data per team per state). The logit shift is a useful baseline to add (section 12).
 
 ## 6. How predictions are made and scored
 
@@ -474,7 +476,7 @@ A runner reaches third base in 21.8% of half-innings, in the chain and in the he
 
 **Runs by inning.** The chain gives every inning 0.496 expected runs. Held out: 0.531 in the 1st (z = +3.3), 0.453 in the 2nd (z = −4.4), 0.520 in the 5th (z = +2.2), and within 2 standard errors elsewhere. The 1st inning always starts with the top of the batting order, so the 2nd inning more often starts with the weakest hitters. The 5th is when lineups face a tiring starter for the third time. These effects largely cancel over a full game.
 
-**Extra innings.** In 586 held-out tops of extra innings (starting with a runner on 2nd), a runner reached 3rd in 70.5% vs the chain's 64.6% (z = +3.1), and 1.44 PAs per half-inning started with a runner on 3rd vs 1.21 (z = +3.9). Scoring exactly one run was *less* common than the chain expects (28.8% vs 32.7%), and scoring none more common (43.7% vs 39.7%); mean runs agree (1.12 vs 1.12). This fits teams moving the automatic runner to 3rd at the cost of an out, a strategy that regulation innings do not show. The data do not label bunts, so this is an interpretation. It is the clearest example in our data of a situation-dependent regime of the kind section 9 proposes.
+**Extra innings.** In 586 held-out tops of extra innings (starting with a runner on 2nd), a runner reached 3rd in 70.5% vs the chain's 64.6% (z = +3.1), and 1.44 PAs per half-inning started with a runner on 3rd vs 1.21 (z = +3.9). Scoring exactly one run was *less* common than the chain expects (28.8% vs 32.7%), and scoring none more common (43.7% vs 39.7%); mean runs agree (1.12 vs 1.12). This fits teams moving the automatic runner to 3rd at the cost of an out, a strategy that regulation innings do not show. The data do not label bunts, so this is an interpretation. It is the clearest example in our data of a situation-dependent regime of the kind sections 9 and 10 model.
 
 **Whole games.** Each of the 4,291 evaluation games was simulated 50 times with its own θ and compared with the actual results of the same games:
 
@@ -491,9 +493,87 @@ Win rate and scoring level match. The spread of outcomes does not: the chain pro
 
 ### 8.5 What the validation means for the forecasts
 
-The chain is right on average, which is why its MSPE ties Kalshi's. Its errors sit in particular situations: early-inning lineup effects, innings that are already going badly for the pitcher, extra innings, and the frequency of blowouts. In each, the market has information the chain does not (who is pitching, how well, who is due up). Kalshi's small edge in innings 4–9 (section 7.1, not statistically significant) is consistent with that. These are the situations the next models should target: a situation-dependent kernel and the regime model (sections 9 and 11).
+The chain is right on average, which is why its MSPE ties Kalshi's. Its errors sit in particular situations: early-inning lineup effects, innings that are already going badly for the pitcher, extra innings, and the frequency of blowouts. In each, the market has information the chain does not (who is pitching, how well, who is due up). Kalshi's small edge in innings 4–9 (section 7.1, not statistically significant) is consistent with that. These are the situations the next models should target: a situation-dependent kernel (tested in section 9) and the regime model (section 10).
 
-## 9. Planned extension: two-regime hidden Markov model
+## 9. Situational matrices and a fading θ
+
+Full tables: [SITUATIONAL.md](../results/situational/SITUATIONAL.md). Code: [situational.py](../src/mlb_kalshi/situational.py), [scripts/situational.py](../scripts/situational.py).
+
+Section 8 found that the single matrix misses in specific situations. This section tests the two changes we proposed in the November email. Each can be switched off, and then it gives exactly the original model: on all 196,625 evaluation forecasts the difference is at most 5 × 10⁻⁷.
+
+### 9.1 The two changes
+
+**Situational matrices.** Each half-inning uses one of 9 matrices: the inning group (1–3, 4–6, 7+, with extra innings counted as 7+) crossed with the batting team's lead *when the half-inning began* (behind, tied, ahead).
+
+- **Why the start of the half-inning.** Grouping by the score at each plate appearance gives a misleading picture. Early in a game a team is usually ahead only because it just scored, so the plate appearances in the middle of a rally land in the "ahead" group. That group then averages 0.156 runs per plate appearance in innings 1–3. Grouped by the score at the start of the half-inning, the same group averages 0.127.
+- **Shrinkage.** Some groups see a state only a few dozen times. Each row is shrunk toward the league-wide matrix P:
+
+  $$P_g(s \to s',\ r) = \frac{C_g(s \to s',\ r) + \alpha\, P(s \to s',\ r)}{n_g(s) + \alpha}$$
+
+  Here C_g counts group g's transitions and n_g(s) its plate appearances from state s. A row seen 20,000 times keeps its own frequencies; a row seen 50 times stays close to the league average. α = 3,000 was chosen by fitting on 2023 and scoring 2024, before looking at 2025–26.
+- **θ.** The tilt of section 5.3 is applied to whichever matrix is in use, with the league-wide run values.
+
+**Fading θ.** Inning i uses θ_i = θ₀ · w_i, and every extra inning uses w₁₀. θ₀ is re-solved for each game, so the first-pitch probability still equals Kalshi's price. Two shapes were tried:
+
+- **Exponential:** w_i = ρ^(i−1) for ρ from 0.95 to 0.6. ρ = 0.8 keeps 17% of θ by the 9th inning.
+- **Step:** full θ through the 5th inning, then λθ for λ from 0.75 to 0, because starters usually leave around then.
+
+Section 5.4 already noted that θ's effect shrinks on its own as fewer plate appearances remain. A fading θ adds an extra fade on top of that.
+
+### 9.2 The matrices do differ, late in the game
+
+Runs per half-inning, all four seasons (starting with 0 outs and the bases empty; bottom of the 9th left out because it stops at a walk-off):
+
+| Innings | Behind | Tied | Ahead | Ahead − behind |
+|---|---|---|---|---|
+| 1–3 | 0.496 | 0.488 | 0.546 | +0.050 (z = +3.6) |
+| 4–6 | 0.493 | 0.500 | 0.538 | +0.045 (z = +4.7) |
+| 7–9 | **0.439** | 0.495 | **0.541** | **+0.102 (z = +10.2)** |
+
+- **It is not team quality.** A trailing team is more often the weaker team, and θ already accounts for that. But in games Kalshi priced as even (pregame 45–55%), the late gap is the same: +0.116 ± 0.024 runs, against +0.117 ± 0.015 in all games. A likely cause is bullpen use: a team protecting a lead brings in its best relievers, so the trailing team faces them.
+- **Held-out plate appearances.** Fitted on 2023–24, the situational matrices give the plate-appearance outcomes of 2025–26 slightly more probability than the league-wide matrix does: +0.05% on average (95% interval +0.04% to +0.06%).
+  - The whole gain is in innings 7+: +0.15% when behind, +0.40% when tied (this group includes extra innings), and +0.06% when ahead.
+  - In innings 1–6 the 9 matrices are no better than one, and every interval contains zero.
+
+### 9.3 Forecasts: no measurable gain
+
+Trained on strictly earlier seasons, as in section 7. The fading amount was chosen on 2025 games and then tested on 2026 games. MSPE changes are relative to the original model; negative is better.
+
+| Model | 2025 change (used to choose) | 2026 change (test) | All games: change | All games: gap vs Kalshi |
+|---|---|---|---|---|
+| Original (league-wide, no fading) | — | — | — | +0.0003 (−0.0001, +0.0007) |
+| Situational, no fading | −0.0002 | −0.0001 (−0.0002, +0.0001) | −0.0001 (−0.0002, +0.0000) | +0.0002 (−0.0002, +0.0006) |
+| League-wide, exponential ρ = 0.7 | −0.0006 | +0.0003 (−0.0003, +0.0011) | −0.0001 (−0.0007, +0.0006) | +0.0003 (−0.0003, +0.0009) |
+| League-wide, step λ = 0.25 | −0.0005 | +0.0001 (−0.0003, +0.0006) | −0.0002 (−0.0006, +0.0002) | +0.0002 (−0.0003, +0.0006) |
+| Situational, step λ = 0.25 | −0.0007 | +0.0001 (−0.0004, +0.0007) | −0.0002 (−0.0007, +0.0002) | +0.0001 (−0.0003, +0.0006) |
+
+1. **Situational matrices help slightly in every inning group, but too little to measure.** The change is −0.0001 and its interval touches zero. The late-game effect of section 9.2 is real, but it changes the forecasts too little to separate from noise in 4,291 games.
+2. **Fading θ does not hold up.** In 2025 strong fading looked better. In 2026, the held-out test, the same setting is slightly worse, mostly in innings 7–9 (+0.0008 for ρ = 0.7). Mild fading (ρ = 0.95 or λ = 0.75) is indistinguishable from none. The two seasons disagree, so the 2025 gain looks like noise. The chain's built-in fade from section 5.4 already matches how the market discounts the pregame edge.
+3. **The tie with Kalshi does not change.** Every model stays within 0.0003 of Kalshi, with intervals that contain zero.
+
+### 9.4 Whole games: the situational matrices fix the margin misses
+
+Matrices fitted on 2023–24. Each of the 4,287 complete evaluation games is simulated 25 times with its own θ₀ and compared with the actual games. z = (observed − simulated) / standard error.
+
+| Statistic | Observed | Original: simulated (z) | Situational: simulated (z) | Situational, exponential ρ = 0.7 (z) |
+|---|---|---|---|---|
+| P(home team wins) | 0.529 | 0.531 (−0.3) | 0.532 (−0.4) | 0.533 (−0.5) |
+| P(extra innings) | 0.085 | 0.098 (−3.0) | 0.093 (−1.9) | 0.094 (−2.1) |
+| P(walk-off win) | 0.086 | 0.101 (−3.5) | 0.095 (−2.2) | 0.091 (−1.3) |
+| P(one-run game) | 0.284 | 0.303 (−2.8) | **0.287 (−0.4)** | 0.283 (+0.1) |
+| P(margin of 5 or more) | 0.287 | 0.255 (+4.5) | **0.273 (+1.9)** | 0.277 (+1.4) |
+| Runs per game, both teams | 8.98 | 8.99 (−0.1) | 8.99 (−0.1) | 9.06 (−1.1) |
+
+The original chain makes games too close. With situational matrices, a team that falls behind late scores less and a team that leads keeps scoring, so leads tend to grow. Blowouts become more common and one-run games and extra innings less common, which matches the real games. The one-run gap almost disappears (z from −2.8 to −0.4), and the blowout gap shrinks by more than half.
+
+### 9.5 What this means
+
+- **For the model:** the situational matrices are the better description of baseball. They pass the whole-game checks the single matrix fails. For forecasting, though, they're a wash: a 0.0001 improvement that isn't significant.
+- **For θ:** a fixed θ is enough. We found no evidence that the pregame edge fades faster than the chain already lets it.
+- **For the market comparison:** the remaining ~0.0003 gap to Kalshi is not explained by inning or score situation. It more likely comes from what neither version sees: who is pitching and how well, and who is due up (section 8.4).
+- **For the HMM (section 10):** the observed late-game regimes already capture the behind/ahead difference. A hidden regime would need to explain something more, such as the big innings of section 8.4, which these matrices do not fix.
+
+## 10. Planned extension: two-regime hidden Markov model
 
 Status: proposed, not implemented. The single kernel in section 4 treats every half-inning alike. Teams change approach: a team trailing late may steal, bunt, and send runners more often, and a team protecting a lead may play for single runs. The proposal lets the kernel switch between two regimes that we do not observe directly.
 
@@ -517,21 +597,21 @@ $$\Pr(\text{home win} \mid \text{history}) = \sum_{z_h,\,z_a} \alpha_t(z_h, z_a)
 
 A simpler step comes first: an *observed* regime defined by the situation (innings 7 and later with the score within 2 runs, vs everything else). If that captures most of the difference, the hidden version may not be needed.
 
-## 10. Limitations
+## 11. Limitations
 
-- **One kernel for every situation.** The chain ignores players, pitching changes, and late-game strategy such as closers, bunts, and intentional walks. θ is fixed for the whole game. Section 8 measures where this shows.
+- **One kernel for every situation.** The main chain ignores players, pitching changes, and late-game strategy such as closers, bunts, and intentional walks. θ is fixed for the whole game. Section 8 measures where this shows; section 9 tests situational matrices and a fading θ.
 - **Data coverage.** Regular-season games only. Walk-off plate appearances are excluded from the kernel counts.
 - **Price data.** Kalshi prices are 1-minute candle midpoints, not tick data or executable prices. Nothing here is a trading result.
 - **Same-season windows** see that season's scoring level. Strictly-earlier windows give the same results.
 
-## 11. Next steps
+## 12. Next steps
 
-1. **Situation-dependent kernel.** Fit a separate kernel for innings 7 and later with the score within 2 runs; check whether it closes the late-inning gap and the path-statistic misses in section 8.
-2. **Two-regime HMM** (section 9), if step 1 leaves a gap.
-3. **Starting-pitcher effect.** Let θ fade after the starter's typical exit.
-4. **Logit-shift baseline** for θ (section 5.8).
-5. **Direct check of win probabilities** against observed win rates in full states with enough data.
+1. **Two-regime HMM** (section 10). The observed regimes of section 9 already capture the late behind/ahead difference, so a hidden regime would have to add something beyond them, such as a pitcher struggling within an inning (the big-inning miss of section 8.4, which section 9 does not fix).
+2. **Logit-shift baseline** for θ (section 5.8).
+3. **Direct check of win probabilities** against observed win rates in full states with enough data.
 
-## 12. Reproduce
+Done since the November review: the situation-dependent kernel and the fading θ (section 9).
+
+## 13. Reproduce
 
 See the [README](../README.md#reproduce-the-results). On a laptop, collecting both batches took about 2½ hours, the evaluation about 1¾ hours (it fits θ for every game under five training windows), and the simulation about 12 minutes. The BOS at SEA timeline and part A of the simulation run offline from committed files.
