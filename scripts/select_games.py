@@ -118,7 +118,7 @@ if __name__ == "__main__":
         for bound in ("start", "end"):
             parser.add_argument(f"--{prefix}-{bound}", required=True,
                                 type=lambda s: date.fromisoformat(s).isoformat())
-        aliases = ["--training"] if prefix == "train" else ["--evalutations", "--evaluations"]
+        aliases = ["--training"] if prefix == "train" else ["--evaluations"]
         parser.add_argument(*aliases, f"--{prefix}-limit", dest=f"{prefix}_limit", type=limit, required=True)
     parser.add_argument("--allow-overlap", action="store_true",
                         help="Sample the two lists independently so they may share games")
