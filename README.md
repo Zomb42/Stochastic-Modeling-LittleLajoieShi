@@ -34,9 +34,11 @@ The tests need no downloaded data.
 
 ## Reproduce the results
 
-The full data set is about 9 GB and lives in `data_local/`, which git ignores. Collection uses public endpoints and needs no credentials. Expect roughly 40 minutes per 4,860 MLB feeds and 15 minutes for the Kalshi prices. Commands are written for PowerShell; in bash, replace `$batch = ...` with `batch=...` and use `$batch` the same way.
+The full data set is about 9 GB and lives in `data_local/`, which git ignores. Collection uses public endpoints and needs no credentials. Expect roughly 40 minutes per 4,860 MLB feeds and 15 minutes for the Kalshi prices. Commands are given for PowerShell, then for bash.
 
-```
+**Pipeline order:** `select_games` → `collect` → `check_usability` → `build_transitions` → `fit_baselines` → `evaluate` → `simulate`. `game_timeline` and `audit_alignment` are diagnostics.
+
+```powershell
 # 2023–24: training only
 $batch = "data_local/train2023_2024"
 python -m scripts.select_games --train-start 2023-01-01 --train-end 2024-12-31 --training all --eval-start 2025-01-01 --eval-end 2026-12-31 --evaluations all --allow-overlap --out $batch
@@ -62,6 +64,27 @@ python -m scripts.simulate --train data_local/train2023_2024/training/transition
 # Situational matrices and fading θ (a few minutes on 8 cores; reuses results/evaluation/predictions_by_pa.csv.gz)
 python -m scripts.situational --transitions data_local/train2023_2024/training/transitions.csv data_local/seasons2025_2026/training/transitions.csv
 ```
+
+In bash, the collection steps are:
+
+```bash
+# 2023–24: training only
+batch="data_local/train2023_2024"
+python -m scripts.select_games --train-start 2023-01-01 --train-end 2024-12-31 --training all --eval-start 2025-01-01 --eval-end 2026-12-31 --evaluations all --allow-overlap --out "$batch"
+python -m scripts.collect --training --out "$batch"
+python -m scripts.check_usability --inputs "$batch"
+python -m scripts.build_transitions --inputs "$batch/training" --games "$batch/training/usable_games.csv"
+
+# 2025–26: training and Kalshi evaluation, sharing the same games
+batch="data_local/seasons2025_2026"
+python -m scripts.select_games --train-start 2025-01-01 --train-end 2026-12-31 --training all --eval-start 2025-01-01 --eval-end 2026-12-31 --evaluations all --allow-overlap --out "$batch"
+python -m scripts.collect --training --out "$batch" --allow-overlap
+python -m scripts.collect --evaluations --out "$batch" --allow-overlap
+python -m scripts.check_usability --inputs "$batch"
+python -m scripts.build_transitions --inputs "$batch/training" --games "$batch/training/usable_games.csv"
+```
+
+The results and simulation commands use no variables and are the same in both shells.
 
 **Notes on the commands:**
 - **Training and evaluation overlap.** `--allow-overlap` lets the training and evaluation lists share games, which is appropriate for a league-wide matrix (see [the reasoning](docs/report.md#65-training-and-evaluation-design)). The evaluation collector hard-links the training feeds instead of downloading them again.
@@ -91,7 +114,8 @@ python -m scripts.mock_trade            # section 10.5: mock trades of the model
 | `src/mlb_kalshi/simulate.py` | Monte Carlo simulation of half-innings and whole games from the transition matrix |
 | `src/mlb_kalshi/path_stats.py` | Exact absorbing-chain path statistics (fundamental matrix, hitting probabilities) and the same statistics from observed games |
 | `src/mlb_kalshi/alignment.py` | Matches each plate appearance to the last valid Kalshi quote before it |
-| `src/mlb_kalshi/collect.py`, `kalshi.py` | MLB and Kalshi downloads (cached) and candle helpers |
+| `src/mlb_kalshi/collect.py`, `kalshi.py` | MLB and Kalshi download functions (cached) and candle helpers |
+| `scripts/collect.py` | Command line for collection: pilot snapshot, or a batch's training feeds and evaluation prices |
 | `scripts/select_games.py` | Writes the training and evaluation game lists for a batch |
 | `scripts/check_usability.py` | Flags games that fail reconstruction or lack qualifying quotes |
 | `scripts/build_transitions.py` | Writes one row per plate appearance (state before, state after, runs, season) |
@@ -104,6 +128,12 @@ python -m scripts.mock_trade            # section 10.5: mock trades of the model
 | `scripts/game_timeline.py` | One game plate appearance by plate appearance: chain vs Kalshi, written to `results/timelines/` |
 | `scripts/audit_alignment.py` | Six-game pilot audit and timelines |
 | `tests/` | Game-state reconstruction, quote timing, model, simulation, and metric tests |
-| `data/` | Small included snapshot: market catalogs, schedules, team matching, and pilot games |
-| `results/` | Generated reports. `results/evaluation/predictions_by_pa.csv.gz` holds every scored plate appearance with Kalshi's price and the model's forecasts. The full `observations.csv` (every training window) is not committed; rerun `evaluate` to create it |
+| `data/catalog/` | Kalshi market catalogs, MLB schedules and teams, and game-to-market matching tables |
+| `data/pilot/` | Six pilot games (candles, plays, raw responses) with `summary.json` and `request_log.json`, used by `audit_alignment` |
+| `data/sample_batch/` | A tiny example batch (`training/`, `evaluation/`) showing the batch layout; `game_timeline` uses its game 777486 |
+| `data_local/` | Full collected batches (about 9 GB); ignored by git |
+| `results/` | Generated reports. `results/evaluation/predictions_by_pa.csv.gz` holds every scored plate appearance with Kalshi's price and the model's forecasts. The full `observations.csv` (every training window) is not committed; rerun `evaluate` to create it. `results/local/` is scratch output for the offline commands and is ignored by git |
+| `docs/report.md` | Model, methods, and results write-up |
+| `docs/changelog.md` | Summary of changes made for the November review |
+| `docs/data_access.md` | Data sources, endpoints, and sharing rules |
 | `docs/archive/` | Proposal-era scope and sport-selection notes |
