@@ -40,15 +40,15 @@ The full data set is about 9 GB and lives in `data_local/`, which git ignores. C
 # 2023–24: training only
 $batch = "data_local/train2023_2024"
 python -m scripts.select_games --train-start 2023-01-01 --train-end 2024-12-31 --training all --eval-start 2025-01-01 --eval-end 2026-12-31 --evaluations all --allow-overlap --out $batch
-python -m src.mlb_kalshi.collect --training --out $batch
+python -m scripts.collect --training --out $batch
 python -m scripts.check_usability --inputs $batch
 python -m scripts.build_transitions --inputs "$batch/training" --games "$batch/training/usable_games.csv"
 
 # 2025–26: training and Kalshi evaluation, sharing the same games
 $batch = "data_local/seasons2025_2026"
 python -m scripts.select_games --train-start 2025-01-01 --train-end 2026-12-31 --training all --eval-start 2025-01-01 --eval-end 2026-12-31 --evaluations all --allow-overlap --out $batch
-python -m src.mlb_kalshi.collect --training --out $batch --allow-overlap
-python -m src.mlb_kalshi.collect --evaluations --out $batch --allow-overlap
+python -m scripts.collect --training --out $batch --allow-overlap
+python -m scripts.collect --evaluations --out $batch --allow-overlap
 python -m scripts.check_usability --inputs $batch
 python -m scripts.build_transitions --inputs "$batch/training" --games "$batch/training/usable_games.csv"
 

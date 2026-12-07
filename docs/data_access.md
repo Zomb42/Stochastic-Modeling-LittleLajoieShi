@@ -39,7 +39,7 @@ GET /historical/trades?ticker={ticker}&limit=1000
 
 Candles require Unix-second `start_ts`, `end_ts`, and `period_interval=1`. Paginate catalog and trade cursors. The [historical-data documentation](https://docs.kalshi.com/getting_started/historical_data) explains the moving routing cutoffs: candles follow market settlement time, while trades follow their individual creation times. Use backoff for rate-limit/server errors; do not evade rate limits by circulating account keys.
 
-Run `python -m src.mlb_kalshi.collect --out data_local` to perform the implemented requests, rather than constructing every URL by hand. The raw responses and source URLs are saved with the snapshot. Prices and volumes are observations, not evidence of guaranteed executable size or profit.
+Run `python -m scripts.collect --out data_local` to perform the implemented requests, rather than constructing every URL by hand. The raw responses and source URLs are saved with the snapshot. Prices and volumes are observations, not evidence of guaranteed executable size or profit.
 
 ## Public MLB game data
 
