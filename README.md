@@ -36,7 +36,7 @@ The tests need no downloaded data.
 
 The full data set is about 9 GB and lives in `data_local/`, which git ignores. Collection uses public endpoints and needs no credentials. Expect roughly 40 minutes per 4,860 MLB feeds and 15 minutes for the Kalshi prices. Commands are given for PowerShell, then for bash.
 
-**Pipeline order:** `select_games` → `collect` → `check_usability` → `build_transitions` → `fit_baselines` → `evaluate` → `simulate` → `situational`. `disagreement` and `mock_trade` analyse the committed evaluation output; `game_timeline` and `audit_alignment` are diagnostics.
+**Pipeline order:** `select_games` → `collect` → `check_usability` → `build_transitions` → `fit_baselines` (and `season_stability`) → `evaluate` → `simulate` → `situational`. `disagreement` and `mock_trade` analyse the committed evaluation output; `game_timeline` and `audit_alignment` are diagnostics.
 
 ```powershell
 # 2023–24: training only
@@ -120,6 +120,7 @@ python -m scripts.mock_trade            # section 10.5: mock trades of the model
 | `scripts/check_usability.py` | Flags games that fail reconstruction or lack qualifying quotes |
 | `scripts/build_transitions.py` | Writes one row per plate appearance (state before, state after, runs, season) |
 | `scripts/fit_baselines.py` | Run expectancy by season and window, plus matrix exports, written to `results/baselines/` |
+| `scripts/season_stability.py` | Tests whether the transition matrix differs by season (G-test per state, run expectancy by season), written to `results/baselines/SEASON_STABILITY.md` |
 | `scripts/evaluate.py` | MSPE, log loss, calibration, timing, and price movement against Kalshi, written to `results/evaluation/` |
 | `scripts/simulate.py` | Recursion check by simulation, and held-out validation of path statistics, written to `results/simulation/` |
 | `scripts/situational.py` | Situational matrices and fading θ: are the matrices different, do they forecast better, do they fix the simulation misses; written to `results/situational/` |
@@ -137,4 +138,3 @@ python -m scripts.mock_trade            # section 10.5: mock trades of the model
 | `docs/changelog.md` | Summary of changes made for the November review |
 | `docs/data_access.md` | Data sources, endpoints, and sharing rules |
 | `docs/archive/` | Proposal-era scope and sport-selection notes |
-| `report_template/` | LaTeX template (class file, sample `.tex` and `.bib`) for the written report |
