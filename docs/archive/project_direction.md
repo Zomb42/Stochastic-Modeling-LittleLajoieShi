@@ -1,6 +1,6 @@
 # MLB in-game win probability and Kalshi: project direction
 
-> **Archived November 23, 2026.** Proposal-era scope and plan (latency/trading framing, analysis plan, proposal wording). Superseded by [model_and_results.md](../model_and_results.md).
+> **Archived November 23, 2026.** Proposal-era scope and plan (latency/trading framing, analysis plan, proposal wording). Superseded by [report.md](../report.md).
 
 Updated November 22, 2026. **Baseball is the chosen direction** for the Little, Lajoie, and Shi stochastic-modeling project. The original NFL project outline remains useful background; the sport and research emphasis below supersede that earlier draft. Start with [README.md](../../README.md) and [data_access.md](../data_access.md) for collaborator setup. The current public-data workflow requires no API keys.
 

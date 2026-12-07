@@ -157,7 +157,7 @@ def main():
     parser.add_argument("--plots", action="store_true")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    samples = json.loads((args.inputs / "summary.json").read_text())["mlb_price_samples"]
+    samples = json.loads((args.inputs / "pilot" / "summary.json").read_text())["mlb_price_samples"]
     results, all_pa, all_events, all_windows = [], [], [], []
     for sample in samples:
         prefix = sample["date"].replace("-", "")

@@ -2,7 +2,7 @@
 
 Little, Lajoie, and Shi. Updated December 6, 2026.
 
-Generated tables: [EVALUATION.md](../results/evaluation/EVALUATION.md) (model vs Kalshi), [SIMULATION.md](../results/simulation/SIMULATION.md) (simulation and held-out validation), [SITUATIONAL.md](../results/situational/SITUATIONAL.md) (situational matrices and fading θ), [DISAGREEMENT.md](../results/disagreement/DISAGREEMENT.md) (where the model and Kalshi disagree; team case study), [BASELINES.md](../results/baselines/BASELINES.md) (transition matrices by season). Summary of changes made for the November review: [documentation.md](documentation.md).
+Generated tables: [EVALUATION.md](../results/evaluation/EVALUATION.md) (model vs Kalshi), [SIMULATION.md](../results/simulation/SIMULATION.md) (simulation and held-out validation), [SITUATIONAL.md](../results/situational/SITUATIONAL.md) (situational matrices and fading θ), [DISAGREEMENT.md](../results/disagreement/DISAGREEMENT.md) (where the model and Kalshi disagree; team case study), [BASELINES.md](../results/baselines/BASELINES.md) (transition matrices by season). Summary of changes made for the November review: [changelog.md](changelog.md).
 
 **Contents**
 
