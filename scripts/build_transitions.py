@@ -48,7 +48,7 @@ def build(folder, manifest=None):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--inputs", type=Path, default=Path("data/training"))
+    parser.add_argument("--inputs", type=Path, default=Path("data/sample_batch/training"))
     parser.add_argument("--games", type=Path, help="Optional manifest of validated games")
     args = parser.parse_args()
     build(args.inputs, args.games)

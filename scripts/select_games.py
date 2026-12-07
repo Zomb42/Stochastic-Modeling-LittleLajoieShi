@@ -26,10 +26,10 @@ def training_pool(start, end, out):
     for year in range(int(start[:4]), int(end[:4]) + 1):
         first, last = max(start, f"{year}-01-01"), min(end, f"{year}-12-31")
         annual = DATA / "catalog/raw" / f"mlb_schedule_{year}.json"
-        cached = DATA / "training/raw" / f"schedule_{first}_{last}.json"
+        cached = DATA / "catalog/raw" / f"mlb_schedule_{first}_{last}.json"
         if cached.exists():
             schedule = json.loads(cached.read_bytes())
-        elif annual.exists() and last <= json.loads((DATA / "summary.json").read_bytes())["checked_at_utc"][:10]:
+        elif annual.exists() and last <= json.loads((DATA / "pilot" / "summary.json").read_bytes())["checked_at_utc"][:10]:
             schedule = json.loads(annual.read_bytes())
         else:
             params = urlencode(dict(sportId=1, startDate=first, endDate=last, gameTypes="R"))
@@ -67,7 +67,7 @@ def select(args):
     train = training_pool(args.train_start, args.train_end, out)
     evaluation = evaluation_pool(args.eval_start, args.eval_end)
     # The pilot games have already been used for development.
-    for g in json.loads((DATA / "summary.json").read_bytes())["mlb_price_samples"]:
+    for g in json.loads((DATA / "pilot" / "summary.json").read_bytes())["mlb_price_samples"]:
         evaluation.pop(g["gamePk"], None)
     rng = random.Random(args.seed)
     if args.allow_overlap:

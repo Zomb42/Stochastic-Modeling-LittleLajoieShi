@@ -74,7 +74,7 @@ These run offline from the committed files: the original six-game alignment audi
 
 ```
 python -m scripts.audit_alignment --out results/local [--plots]
-python -m scripts.game_timeline --batch data --game 777486
+python -m scripts.game_timeline --batch data/sample_batch --game 777486
 python -m scripts.simulate --out results/local/simulation
 python -m scripts.disagreement          # sections 10–11: disagreements with Kalshi and the team case study (seconds)
 python -m scripts.mock_trade            # section 10.5: mock trades of the model's disagreements (midpoint, no fees)

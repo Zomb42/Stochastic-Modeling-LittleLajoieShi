@@ -376,9 +376,9 @@ def main():
     summary = {"checked_at_utc": datetime.now(timezone.utc).isoformat(), "catalogs": counts,
                "earliest_price_samples": earliest_samples, "mlb_schedule_overlap": overlap,
                "mlb_price_samples": samples}
-    save_json(out / "summary.json", summary)
-    save_json(out / "request_log.json", log)
-    print("Saved", out / "summary.json", flush=True)
+    save_json(pilot / "summary.json", summary)
+    save_json(pilot / "request_log.json", log)
+    print("Saved", pilot / "summary.json", flush=True)
 
 
 if __name__ == "__main__":
