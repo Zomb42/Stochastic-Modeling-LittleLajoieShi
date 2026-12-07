@@ -47,6 +47,7 @@ models/
 
 data_local/
 results/local/
+*.part
 
 # Large regenerable evaluation output (python -m scripts.evaluate)
 results/evaluation/observations.csv
