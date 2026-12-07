@@ -1,8 +1,8 @@
 # Markov-chain win probability vs Kalshi: model and results
 
-Little, Lajoie, and Shi. Updated December 3, 2026.
+Little, Lajoie, and Shi. Updated December 6, 2026.
 
-Generated tables: [EVALUATION.md](../results/evaluation/EVALUATION.md) (model vs Kalshi), [SIMULATION.md](../results/simulation/SIMULATION.md) (simulation and held-out validation), [SITUATIONAL.md](../results/situational/SITUATIONAL.md) (situational matrices and fading θ), [BASELINES.md](../results/baselines/BASELINES.md) (transition matrices by season). Summary of changes made for the November review: [documentation.md](documentation.md).
+Generated tables: [EVALUATION.md](../results/evaluation/EVALUATION.md) (model vs Kalshi), [SIMULATION.md](../results/simulation/SIMULATION.md) (simulation and held-out validation), [SITUATIONAL.md](../results/situational/SITUATIONAL.md) (situational matrices and fading θ), [DISAGREEMENT.md](../results/disagreement/DISAGREEMENT.md) (where the model and Kalshi disagree; team case study), [BASELINES.md](../results/baselines/BASELINES.md) (transition matrices by season). Summary of changes made for the November review: [documentation.md](documentation.md).
 
 **Contents**
 
@@ -15,10 +15,12 @@ Generated tables: [EVALUATION.md](../results/evaluation/EVALUATION.md) (model vs
 7. [Results: Markov chain vs Kalshi](#7-results-markov-chain-vs-kalshi)
 8. [Simulation results and validation on held-out games](#8-simulation-results-and-validation-on-held-out-games)
 9. [Situational matrices and a fading θ](#9-situational-matrices-and-a-fading-θ)
-10. [Planned extension: two-regime hidden Markov model](#10-planned-extension-two-regime-hidden-markov-model)
-11. [Limitations](#11-limitations)
-12. [Next steps](#12-next-steps)
-13. [Reproduce](#13-reproduce)
+10. [When the model and Kalshi disagree](#10-when-the-model-and-kalshi-disagree)
+11. [Team case study: Milwaukee, Texas, Colorado](#11-team-case-study-milwaukee-texas-colorado)
+12. [Planned extension: two-regime hidden Markov model](#12-planned-extension-two-regime-hidden-markov-model)
+13. [Limitations](#13-limitations)
+14. [Next steps](#14-next-steps)
+15. [Reproduce](#15-reproduce)
 
 ## 1. Terms used in this report
 
@@ -90,6 +92,11 @@ Generated tables: [EVALUATION.md](../results/evaluation/EVALUATION.md) (model vs
 | Strictly earlier | A training window whose seasons all come before the season being evaluated, as a forecaster would have had in real time. |
 | z-score | (observed − expected) / standard error. Values beyond ±2 happen by chance about 5% of the time. |
 | Hidden Markov model (HMM) | A Markov chain whose state is partly unobserved; the unobserved part (the *regime*) is inferred from what is observed. |
+| Proper score | A score on which a forecaster does best, in expectation, by stating their honest probability. MSPE (Brier) and log loss are proper. |
+| Disagreement, D | Model − Kalshi at the same plate appearance, in ¢ toward the home team. |
+| Share of the disagreement that came true, β | Σ D·(Y − Kalshi) / Σ D² over a group of plate appearances. 0: outcomes landed on Kalshi's price on average; 1: on the model's. The model has the lower MSPE on the group exactly when β > ½ (section 10.2). |
+| Wins above expectation | A team's wins minus the sum of its pregame prices over the same games. Zero on average if the prices are right. |
+| Selection on outcome | Choosing teams or situations by how they turned out. The team with the best record is partly the luckiest, so it beats its prices even when every price is right. |
 
 ## 2. Question and answer
 
@@ -102,6 +109,8 @@ The model starts each game at Kalshi's pregame price, then updates at every plat
 - **Pregame odds matter.** Without θ the model starts every game at 50% and is clearly worse.
 - **Held-out validation.** Fitted on 2023–24 only, the chain reproduces average half-innings in 2025–26 almost exactly: a runner reaches third base in 21.8% of half-innings in both. It misses in specific places: it underestimates runs after the first batters of an inning reach base, ignores lineup order across innings, misreads extra-inning strategy, and produces too many one-run games and too few blowouts (section 8).
 - **Situational matrices and a fading θ.** Splitting the matrix by inning and score shows a real late-game effect: in innings 7–9, trailing teams score 0.10 fewer runs per half-inning than leading teams, even in evenly matched games. Nine matrices fix most of the simulated one-run-game and blowout misses, but forecasts improve by only 0.0001 (not significant). A θ that fades during the game does not help (section 9).
+- **When the model and Kalshi disagree.** About a fifth of a typical disagreement comes true (β = 0.19; ½ is needed to beat the market). The model has the edge in extra innings and tied games, in both seasons but not significantly. It is wrong when it gives the trailing team more chance than Kalshi does: the single kernel overstates late comebacks. Mock trading only the situations where it wins, chosen on the other season, gains less than 1¢ per contract at the midpoint, before fees; no interval excludes zero (section 10).
+- **Teams.** We underestimate Milwaukee, the best team in both seasons, by about 9 points at first pitch. That miss is inherited from Kalshi's pregame price, which θ copies. The chain adds only 0.2¢ during games, and Kalshi's prices show no general bias against favorites. Average (Texas) and bad (Colorado) teams are priced within luck (section 11).
 
 ## 3. Data
 
@@ -155,7 +164,7 @@ Left out, and why:
 |---|---|
 | Ball-strike count | Always 0–0 at a PA's first pitch, which is when forecasts are made |
 | Batter, pitcher, lineup position | 24 states × hundreds of players leaves almost no data per cell. Team quality for the whole game enters through θ (section 5) |
-| Pitch count, bullpen use, fatigue | Not in the play-by-play state; a known limitation (section 11) |
+| Pitch count, bullpen use, fatigue | Not in the play-by-play state; a known limitation (section 13) |
 | Clock time | Baseball has no clock; time between PAs carries no information about the winner once the state is known |
 
 **Modeling assumption.** The outcome of a plate appearance depends only on the current base/out state: not on the inning, the score, which team bats (before θ), or the history of the game. Under this assumption one 24-state kernel generates every transition of the full 38,880-state chain. Section 8 tests the assumption on held-out games.
@@ -316,7 +325,7 @@ Data: [2026-06-20_BAL_at_LAD_823937.csv](../results/timelines/2026-06-20_BAL_at_
 
 - θ is fixed for the game. When the starting pitcher leaves, part of the pregame edge may leave with the starter; the chain cannot see that, and the market can.
 - θ is one number for hitting and pitching together. Separate offense and defense parameters would need a second pregame input that Kalshi does not price.
-- Alternatives we considered: (a) shift the final probability on the log-odds scale so it starts at p₀ (simpler, but the edge would not fade as the game shortens); (b) fit team-specific kernels (too little data per team per state). The logit shift is a useful baseline to add (section 12).
+- Alternatives we considered: (a) shift the final probability on the log-odds scale so it starts at p₀ (simpler, but the edge would not fade as the game shortens); (b) fit team-specific kernels (too little data per team per state). The logit shift is a useful baseline to add (section 14).
 
 ## 6. How predictions are made and scored
 
@@ -493,7 +502,7 @@ Win rate and scoring level match. The spread of outcomes does not: the chain pro
 
 ### 8.5 What the validation means for the forecasts
 
-The chain is right on average, which is why its MSPE ties Kalshi's. Its errors sit in particular situations: early-inning lineup effects, innings that are already going badly for the pitcher, extra innings, and the frequency of blowouts. In each, the market has information the chain does not (who is pitching, how well, who is due up). Kalshi's small edge in innings 4–9 (section 7.1, not statistically significant) is consistent with that. These are the situations the next models should target: a situation-dependent kernel (tested in section 9) and the regime model (section 10).
+The chain is right on average, which is why its MSPE ties Kalshi's. Its errors sit in particular situations: early-inning lineup effects, innings that are already going badly for the pitcher, extra innings, and the frequency of blowouts. In each, the market has information the chain does not (who is pitching, how well, who is due up). Kalshi's small edge in innings 4–9 (section 7.1, not statistically significant) is consistent with that. These are the situations the next models should target: a situation-dependent kernel (tested in section 9) and the regime model (section 12).
 
 ## 9. Situational matrices and a fading θ
 
@@ -571,9 +580,216 @@ The original chain makes games too close. With situational matrices, a team that
 - **For the model:** the situational matrices are the better description of baseball. They pass the whole-game checks the single matrix fails. For forecasting, though, they're a wash: a 0.0001 improvement that isn't significant.
 - **For θ:** a fixed θ is enough. We found no evidence that the pregame edge fades faster than the chain already lets it.
 - **For the market comparison:** the remaining ~0.0003 gap to Kalshi is not explained by inning or score situation. It more likely comes from what neither version sees: who is pitching and how well, and who is due up (section 8.4).
-- **For the HMM (section 10):** the observed late-game regimes already capture the behind/ahead difference. A hidden regime would need to explain something more, such as the big innings of section 8.4, which these matrices do not fix.
+- **For the HMM (section 12):** the observed late-game regimes already capture the behind/ahead difference. A hidden regime would need to explain something more, such as the big innings of section 8.4, which these matrices do not fix.
 
-## 10. Planned extension: two-regime hidden Markov model
+## 10. When the model and Kalshi disagree
+
+Full tables: [DISAGREEMENT.md](../results/disagreement/DISAGREEMENT.md). Code: [scripts/disagreement.py](../scripts/disagreement.py), which runs in seconds from committed files. The model is `earlier_theta` throughout (trained on strictly earlier seasons).
+
+### 10.1 Scoring a probability that moves
+
+The win probability changes at every plate appearance, but the game has one result. Each forecast is scored against that result: the forecast p made at a plate appearance gets the squared error (p − Y)², and the Brier score averages these over all scored plate appearances (section 6.3).
+
+- **Why averaging over moments is fair.** The Brier score is a *proper* score: at any moment, a forecaster gets the best expected score by stating their honest probability. So the average over moments rewards whoever is closer to the truth moment by moment, and it cannot be gamed by shading forecasts.
+- **Why the overall number is hard to read on its own.** Forecasts in the 1st inning are uncertain and score about 0.24; by the top of the 9th most forecasts are near 0 or 1, and the average is 0.066. The overall 0.157 depends on which moments are included. That is why the model and Kalshi are always compared at the **same** plate appearances.
+- **Why the intervals are wide.** About 46 forecasts per game share one outcome, so a game adds closer to one independent result than to 46. The intervals resample whole games.
+
+![Brier score by half-inning](../results/disagreement/A1_brier_by_half_inning.png)
+
+The top panel scores four forecasts at the same plate appearances. Kalshi and the model fall together from 0.239 at the top of the 1st to 0.066 at the top of the 9th. The pregame price held fixed all game stays near the coin flip's 0.25: before a game starts, baseball is close to a coin flip, and almost all of the forecasting value comes from updating during the game. Bottom 9 and extras rise because those games are still close. The bottom panel shows the model's gap to Kalshi: slightly behind from the 2nd inning through the 9th (+0.0002 to +0.0007), and ahead in extra innings (−0.0030, interval −0.0064 to +0.0005).
+
+To put Brier numbers on a readable scale, divide by what the pregame price alone would score on the same plate appearances:
+
+| Innings | Pregame price held fixed | Kalshi | Model | Share of the pregame-only error removed: Kalshi | Model |
+|---|---|---|---|---|---|
+| 1–3 | 0.2429 | 0.2147 | 0.2149 | 11.6% | 11.5% |
+| 4–6 | 0.2438 | 0.1592 | 0.1597 | 34.7% | 34.5% |
+| 7–9 | 0.2462 | 0.0942 | 0.0946 | 61.7% | 61.6% |
+| All | 0.2444 | 0.1573 | 0.1576 | 35.6% | 35.5% |
+
+Updating during the game removes about a third of the pregame-only error over a whole game. The chain removes 35.5% to Kalshi's 35.6%.
+
+### 10.2 Measuring who was right when they disagree
+
+**Disagreement.** D = model − Kalshi at the same plate appearance, in ¢ toward the home team. The median |D| is 1.1¢; 95% of plate appearances are within 4.8¢.
+
+**"Closer to the result" is easy to count but misleading.** For a 0/1 outcome, the model is closer than Kalshi exactly when D points toward the team that won. That happens at 49.3% of disagreements. But this share mostly tracks the price, not skill. When Kalshi has the home team at 0.92 and the model is higher, the model is "closer" 93% of the time, simply because the home team usually wins from there ([table B1](../results/disagreement/DISAGREEMENT.md#b1-why--of-the-time-the-model-was-closer-misleads)).
+
+**Share of the disagreement that came true.** For a group of plate appearances,
+
+$$\beta = \frac{\sum D\,(Y - k)}{\sum D^2}$$
+
+where k is Kalshi's price. If outcomes land on Kalshi's number on average, β = 0; if they land on the model's number, β = 1; if the model's disagreements point the wrong way, β < 0. Dividing the identity of section 6.3 by the mean squared disagreement gives
+
+$$\mathrm{MSPE}_m - \mathrm{MSPE}_k = \mathrm{MSD}\cdot(1 - 2\beta)$$
+
+so **the model beats Kalshi on a group exactly when β > ½**. β is also the best blending weight: k + β·D is the lowest-Brier mix of the two forecasts on that group, judged after the fact. Code: `disagreement_share` and `bootstrap_ratio` in [metrics.py](../src/mlb_kalshi/metrics.py).
+
+![Disagreement plot](../results/disagreement/B2_disagreement_plot.png)
+
+Each point is a bin of plate appearances with similar D. Overall the points sit much nearer the orange line (Kalshi right) than the blue one (model right). Over all plate appearances β = 0.19 (95% interval −0.15 to +0.56): about a fifth of a typical disagreement came true. That is some information, but well short of the ½ needed to beat the market.
+
+### 10.3 Situations where the model is good, and where it is not
+
+We fixed about 25 groups in advance and computed β for each, in 2025 and 2026 separately ([full table](../results/disagreement/DISAGREEMENT.md#b3-by-situation)). Checking many groups invites false discoveries: at 95% confidence, one or two of 25 will look significant by chance. So, as in section 9, a group counts as "the model is good here" only if β > ½ in **both** seasons, which means the model had the lower Brier score in each season. Before this analysis we had looked at five of the groups: all plate appearances, tied scores, extra innings, and the model leaning toward the team ahead or toward the team behind.
+
+| Group | Share of PAs | β 2025 | β 2026 | β both seasons (95% CI) | Brier gap, model − Kalshi (95% CI) |
+|---|---|---|---|---|---|
+| All plate appearances | 100% | +0.17 | +0.20 | +0.19 (−0.15, +0.56) | +0.0003 (−0.0001, +0.0007) |
+| **Extra innings** | 0.8% | +0.77 | +1.73 | +1.42 (+0.36, +2.50) | −0.0030 (−0.0064, +0.0005) |
+| **Score tied** | 26.4% | +0.70 | +0.70 | +0.70 (+0.04, +1.32) | −0.0002 (−0.0008, +0.0004) |
+| **0 out, runner on 2nd** | 1.2% | +0.78 | +1.24 | +1.01 (+0.28, +1.75) | −0.0007 (−0.0018, +0.0003) |
+| Model leans toward the team behind | 41.0% | −0.06 | +0.00 | −0.02 (−0.46, +0.42) | +0.0007 (+0.0001, +0.0014) |
+| Lead of 2–3 runs | 28.1% | −0.22 | +0.03 | −0.07 (−0.52, +0.38) | +0.0007 (+0.0002, +0.0013) |
+| 0 out, bases loaded | 0.5% | −0.83 | −0.58 | −0.69 (−1.65, +0.36) | +0.0015 (+0.0002, +0.0029) |
+| Disagreement of 5¢ or more | 4.3% | +0.34 | +0.37 | +0.36 (−0.03, +0.78) | +0.0014 (−0.0026, +0.0051) |
+
+**Where the model is good.** Three groups pass the both-seasons rule. Even that rule is loose with intervals this wide: roughly one or two of 25 groups would pass it by chance. None of the three has a Brier-gap interval that excludes zero.
+
+- **Extra innings** is the strongest case. It was already the one place the model led in section 7.1, and its 2026 interval alone excludes zero. The chain models the extra-inning rules exactly (runner on 2nd, game ends at the first lead after a full inning). The market may price these rare, fast-changing states less carefully. Only 351 games reach extras, so this stays tentative.
+- **Tied games** give the same β, 0.70, in both seasons, and over a quarter of all plate appearances are tied. We do not know why, and the Brier gain is small (−0.0002) and not significant.
+- **0 out, runner on 2nd** is likely the chance pass. Section 8.4 found the chain *underestimates* runs from this state, so we expected Kalshi to be right here. It went the other way, on 1.2% of plate appearances.
+
+**Where Kalshi is right.**
+
+- **When the model backs the trailing team**, none of its disagreement comes true (β ≈ 0 in both seasons), and Kalshi's Brier lead there is significant. This is the same bias seen three other ways:
+  - the calibration table (section 7.3), where the model overstates the home team when it trails;
+  - the late-game run gap of section 9.2;
+  - comebacks: league-wide, teams behind at their first scored plate appearance from the 7th inning on won 13.2% of the time (± 0.6), Kalshi said 13.8% and the model 14.3% ([table C5](../results/disagreement/DISAGREEMENT.md#c3-case-study-milwaukee-best-record-both-seasons-texas-about-500-colorado-worst)).
+
+  The single kernel gives trailing teams too much hope late.
+- **0 out with the bases loaded**, Kalshi was right, as predicted. This is the state where section 8.4 found the chain's largest run shortfall (2.27 expected vs 2.50 observed).
+
+### 10.4 If you had acted on the disagreements
+
+This is an illustration, before fees and not a backtest. The rule: at every scored plate appearance where the model disagrees, buy one $1 contract on the side the model favors, at Kalshi's price.
+
+| Disagreement | Trades (games) | Model's expected gain: mean \|D\| | Gain at the midpoint (95% CI) | Gain paying half the spread (95% CI) |
+|---|---|---|---|---|
+| All | 187,846 (4,291) | 1.69¢ | +0.20¢ (−0.44, +0.90) | −0.55¢ (−1.20, +0.15) |
+| Under 2¢ | 129,647 (4,288) | 0.85¢ | +0.09¢ (−0.42, +0.57) | −0.65¢ (−1.16, −0.17) |
+| 2–5¢ | 49,753 (4,178) | 3.05¢ | +0.22¢ (−1.03, +1.49) | −0.57¢ (−1.83, +0.70) |
+| 5¢ or more | 8,446 (1,994) | 6.59¢ | +1.91¢ (−0.82, +4.84) | +1.05¢ (−1.68, +3.97) |
+
+At the midpoint, the realized gain is a small fraction of what the model expected: 0.20¢ of 1.69¢ overall, and 1.91¢ of 6.59¢ for disagreements of 5¢ or more. After paying half the spread, small disagreements lose money. Only disagreements of 5¢ or more stay positive, and that estimate cannot be told apart from zero. Caveats:
+
+- The prices are the closing bid and ask of 1-minute candles, not quotes anyone could have traded on.
+- The many trades in one game are one bet repeated, not independent bets (the intervals resample games).
+
+### 10.5 Mock trading only the situations where the model wins
+
+Full tables: [MOCK_TRADES.md](../results/disagreement/MOCK_TRADES.md). Code: [scripts/mock_trade.py](../scripts/mock_trade.py).
+
+**Trade.** Buy one $1 contract at Kalshi's **midpoint** on the side the model favors whenever the two differ by at least 0.5¢, and hold it to settlement.
+
+**Not included.**
+- **Fees are not applied.** Kalshi's general schedule charges a taker about 0.07 × P × (1 − P) per contract, which is 1.2–1.7¢ at the prices traded here. That is larger than every out-of-sample gain below. Makers pay less or nothing on many markets.
+- **The spread is not paid.** Trading at the midpoint assumes a resting order that gets filled.
+
+**Where the model wins.** The map below covers every combination of inning group with the score for the side the model favors (top row), and with that side's price (bottom row), season by season.
+
+![Where the model wins](../results/disagreement/D1_where_model_wins.png)
+
+**Only two patterns keep their color in both seasons:**
+- **Tied scores (blue).** Buying the model's side earned +1.4¢ per contract in 2025 and +1.0¢ in 2026.
+- **Extra innings (blue).** It earned +1.3¢ in 2025 and +7.0¢ in 2026, on 147 and 200 games.
+
+**One pattern is red in both seasons:** the model backing a team that is 2 or more runs behind in innings 1–6.
+
+Across all cells with at least 50 games in both seasons, 10 of 16 (score map) and 12 of 19 (price map) have the same sign in both seasons. A coin flip would give about 8 and 10.
+
+**Trading only the winning cells, chosen on the other season.** A cell is chosen if it made money in one season, and it is then traded in the other season. Choosing and trading on the same season (hindsight) guarantees a profit by construction.
+
+| Cells by | Chosen on → traded in | All disagreements | Chosen cells (honest) | Chosen cells (hindsight) | Chosen cells, one trade per game | All disagreements, one per game |
+|---|---|---|---|---|---|---|
+| inning × score | 2025 → 2026 | +0.19¢ | +0.38¢ (−1.05, +1.75) | +1.13¢ | +1.70¢ (−0.15, +3.63) | +1.68¢ |
+| inning × score | 2026 → 2025 | +0.35¢ | +0.84¢ (−0.65, +2.43) | +1.24¢ | +1.81¢ (−0.26, +4.07) | +1.13¢ |
+| inning × price | 2025 → 2026 | +0.19¢ | +0.26¢ (−1.15, +1.67) | +0.70¢ | +1.63¢ (−0.31, +3.61) | +1.68¢ |
+| inning × price | 2026 → 2025 | +0.35¢ | +0.65¢ (−0.87, +2.18) | +1.06¢ | +2.01¢ (−0.16, +4.07) | +1.13¢ |
+
+Gains are per contract, and intervals resample games.
+
+- **Choosing cells helps a little out of sample**, by +0.1 to +0.5¢ per contract. That is about half of what hindsight suggests, and no interval excludes zero.
+- **"One trade per game" earns more per contract**, but mostly for the same reason "all disagreements, one per game" does: the first disagreement of a game comes early, when prices are near 50¢. Choosing cells adds about nothing in 2026.
+
+![Cumulative gain](../results/disagreement/D2_cumulative_pnl.png)
+
+**Teams.**
+- **Hindsight trades pay.** Trading the model's side in games of the eventual top 5 teams, when it backed them, earned +2.2¢ (2025) and +3.9¢ (2026). Doing the same against the eventual bottom 5 earned +2.0¢ and +3.4¢. These rows use the final standings, which nobody has during the season.
+- **Fair versions are within noise.** Teams good or poor *so far* (record before the game): −0.1¢ and −0.2¢. Last season's top 5: +2.5¢ (−0.8, +5.8).
+- **Without the model.** Buying last season's top 5 and selling last season's bottom 5 at the pregame price earned only +0.3¢ per game. Buying teams that are good so far and selling poor ones lost 0.3¢. The market already prices records.
+- **The one exception is Milwaukee.** Buying 2025's best-record team in every 2026 game earned +7.9¢ per game (+0.4, +14.9) over 156 games. It is a single team, and it matches section 11.
+
+**Bottom line.** No trading rule built from this model's disagreements has a gain that can be told apart from zero out of sample, even at the midpoint and before fees. Typical taker fees (1.2–1.7¢) would erase the point estimates. Where the model is right, in tied games and extra innings, the edge is about 1¢ per contract or appears in too few games to rely on.
+
+## 11. Team case study: Milwaukee, Texas, Colorado
+
+Full tables: [DISAGREEMENT.md, part C](../results/disagreement/DISAGREEMENT.md#c-teams) and [team_seasons.csv](../results/disagreement/team_seasons.csv) (all 60 team-seasons).
+
+### 11.1 What "underestimating a team" can mean for this model
+
+θ starts every game at Kalshi's pregame price. So the model can misjudge a team in only two ways:
+
+1. **It inherits the pregame price.** If the market underrates a team before the game, so does the model.
+2. **The chain moves differently from the market during games**, for example by giving a strong bullpen too little credit.
+
+We separate the two. The tool for the first is **wins above expectation**: a team's wins minus the sum of its pregame prices. If prices were right, it would be zero on average, give or take a luck standard deviation of √Σ p(1 − p), about 6 wins per season.
+
+Three teams, chosen by final record:
+
+- **Milwaukee:** best record in both 2025 (97–65) and 2026 (103–59).
+- **Texas:** about .500 both years (81–81, 80–82).
+- **Colorado:** worst both years (43–119, 58–104).
+
+Each has about 280 evaluated games over the two seasons.
+
+### 11.2 The pregame price: did the market underrate the best team?
+
+![Cumulative wins above expectation](../results/disagreement/C3_cumulative.png)
+
+**Milwaukee beat its prices by 13.0 wins in 2025 and 12.4 in 2026**, 2.4 and 2.0 luck standard deviations. Texas (−4.6, −1.4) and Colorado (−3.9, −6.6) stayed inside the luck band.
+
+Two cautions before reading this as "the market underrates the best team":
+
+- **Selection on outcome.** The best record is partly the luckiest record, so it beats its prices even when every price is right. We redrew every game's result from Kalshi's pregame price 2,000 times. In those draws, the team with the best record beat its prices by +7.8 wins on average in 2025 and +5.1 in 2026. A gap as large as Milwaukee's happened in 11% and 14% of draws. So either season alone is unremarkable.
+- **No general bias toward or against favorites.** Over all 4,291 games, favorites priced 55–65% won slightly *less* often than priced (54.0% vs 57.2%, and 59.5% vs 62.1%). We also fitted a *logistic recalibration*: P(home win) = 1 / (1 + e^−(a + b·logit p₀)), where logit p₀ = log(p₀/(1 − p₀)). A slope b above 1 would mean prices sit too close to 50%, so favorites are underpriced. The fit gives b = 0.88 (s.e. 0.09): 1.4 standard errors from 1, and on the side of prices being slightly too far from 50%, not too close.
+
+![Wins above expectation, all team-seasons](../results/disagreement/C1_team_seasons.png)
+
+What does stand out is **repetition**. Across the 30 teams, wins above expectation in 2025 and 2026 are only weakly related (r = +0.21, 95% interval −0.16 to +0.53). But Milwaukee was about 2 standard deviations above its prices in **both** seasons. Luck alone puts at least one team at 2 standard deviations in the same direction both seasons in only 3% of draws. We chose that cutoff after seeing Milwaukee's numbers, so 3% overstates the surprise somewhat. Even so, the market most likely did underrate this team specifically, not good teams in general.
+
+### 11.3 During games: does the chain add to the miss?
+
+Every forecast is turned into P(this team wins). "Actual" weights each game by its scored plate appearances, like the forecasts.
+
+| Team | First pitch: price → won | During games: Kalshi | Model | Actual | Model − Kalshi | Brier gap, model − Kalshi (95% CI) |
+|---|---|---|---|---|---|---|
+| MIL | 0.549 → 0.639 | 0.589 | 0.587 | 0.641 | −0.23¢ | +0.0008 (−0.0008, +0.0023) |
+| TEX | 0.504 → 0.482 | 0.500 | 0.504 | 0.477 | +0.40¢ | +0.0004 (−0.0009, +0.0017) |
+| COL | 0.359 → 0.322 | 0.327 | 0.321 | 0.328 | −0.61¢ | +0.0009 (−0.0003, +0.0023) |
+
+- **Milwaukee.** Yes, we underestimate Milwaukee. At first pitch, the price the model copies is 9 points below their win rate (0.549 vs 0.639). During games our forecasts average 0.587 against 0.641 actual, a 5-point miss that Kalshi makes too (0.589). The miss shrinks during games because every forecast moves toward the eventual winner as the game goes on. The chain's own share is 0.2¢, far inside the noise.
+- **Texas and Colorado.** No sign that the model mistreats an average or a bad team beyond the pregame price. The chain leans 0.4¢ toward Texas and 0.6¢ against Colorado. On every team the Brier gap to Kalshi is within its interval of zero, the same small Kalshi edge as overall.
+
+**Late in the game.** These come from the team's first scored plate appearance from the 7th inning on:
+
+| Team | Behind: games, won | Kalshi | Model | Tied: games, won | Kalshi | Model |
+|---|---|---|---|---|---|---|
+| MIL | 97, 22.7% ± 4.3 | 18.9% | 19.2% | 35, 68.6% ± 7.8 | 53.9% | 53.6% |
+| TEX | 124, 6.5% ± 2.2 | 15.0% | 16.0% | 35, 48.6% ± 8.4 | 48.9% | 49.9% |
+| COL | 182, 11.5% ± 2.4 | 9.7% | 8.7% | 17, 23.5% ± 10.3 | 41.1% | 39.9% |
+
+- **Milwaukee** won tied and trailing games late more often than either forecast expected.
+- **Texas** almost never came back: 8 of 124 times behind, against about 15% forecast by both Kalshi and the model. That is the largest gap in the table, about 4 standard errors. It comes from one of many cells we looked at, so treat it as a lead, not a finding.
+- **The bias is shared.** Kalshi and the model err the same way, team by team. Whatever these teams' late-game strengths and weaknesses are, the market did not price them either.
+
+### 11.4 What this means
+
+- **Do we constantly underestimate the league winner?** For Milwaukee, yes, in both seasons. Almost all of the miss comes from Kalshi's pregame price, which θ copies, and part of it is the luck of being the team with the best record. The chain adds nothing measurable. There is no general rule that strong teams are underpriced. Milwaukee looks like a specific team the market was slow to believe in.
+- **For average and bad teams**, the model inherits the market's price and stays within noise of the market during games.
+- **Fixing a miss like Milwaukee's** would need a better pregame price, not a better chain. For example, one could blend Kalshi's price with a team's results so far in the season. That is a separate pregame-forecasting question, and this project holds the pregame price fixed by design (section 5.5).
+
+## 12. Planned extension: two-regime hidden Markov model
 
 Status: proposed, not implemented. The single kernel in section 4 treats every half-inning alike. Teams change approach: a team trailing late may steal, bunt, and send runners more often, and a team protecting a lead may play for single runs. The proposal lets the kernel switch between two regimes that we do not observe directly.
 
@@ -597,21 +813,23 @@ $$\Pr(\text{home win} \mid \text{history}) = \sum_{z_h,\,z_a} \alpha_t(z_h, z_a)
 
 A simpler step comes first: an *observed* regime defined by the situation (innings 7 and later with the score within 2 runs, vs everything else). If that captures most of the difference, the hidden version may not be needed.
 
-## 11. Limitations
+## 13. Limitations
 
 - **One kernel for every situation.** The main chain ignores players, pitching changes, and late-game strategy such as closers, bunts, and intentional walks. θ is fixed for the whole game. Section 8 measures where this shows; section 9 tests situational matrices and a fading θ.
 - **Data coverage.** Regular-season games only. Walk-off plate appearances are excluded from the kernel counts.
-- **Price data.** Kalshi prices are 1-minute candle midpoints, not tick data or executable prices. Nothing here is a trading result.
+- **Price data.** Kalshi prices are 1-minute candle midpoints, not tick data or executable prices. Section 10.4 shows what acting on the model's disagreements would have returned, but only as an illustration: it is not a trading result or a backtest.
+- **Few outcomes.** Each game has one result shared by all its forecasts, so 4,291 games cannot say whether the model's small disagreements are 0% or 50% right (section 10.2). Team-level results rest on about 280 games per team.
 - **Same-season windows** see that season's scoring level. Strictly-earlier windows give the same results.
 
-## 12. Next steps
+## 14. Next steps
 
-1. **Two-regime HMM** (section 10). The observed regimes of section 9 already capture the late behind/ahead difference, so a hidden regime would have to add something beyond them, such as a pitcher struggling within an inning (the big-inning miss of section 8.4, which section 9 does not fix).
+1. **Two-regime HMM** (section 12). The observed regimes of section 9 already capture the late behind/ahead difference, so a hidden regime would have to add something beyond them, such as a pitcher struggling within an inning (the big-inning miss of section 8.4, which section 9 does not fix).
 2. **Logit-shift baseline** for θ (section 5.8).
 3. **Direct check of win probabilities** against observed win rates in full states with enough data.
+4. **Does Kalshi's price move toward the model?** Comparing the model's disagreement with Kalshi's *next* price moves instead of final outcomes would be far more precise. Quote delays (up to 60 seconds) would have to be handled first, or the model would look as if it leads the market even with no real information.
 
-Done since the November review: the situation-dependent kernel and the fading θ (section 9).
+Done since the November review: the situation-dependent kernel and the fading θ (section 9); the disagreement analysis and team case study (sections 10–11).
 
-## 13. Reproduce
+## 15. Reproduce
 
-See the [README](../README.md#reproduce-the-results). On a laptop, collecting both batches took about 2½ hours, the evaluation about 1¾ hours (it fits θ for every game under five training windows), and the simulation about 12 minutes. The BOS at SEA timeline and part A of the simulation run offline from committed files.
+See the [README](../README.md#reproduce-the-results). On a laptop, collecting both batches took about 2½ hours, the evaluation about 1¾ hours (it fits θ for every game under five training windows), and the simulation about 12 minutes. The BOS at SEA timeline, part A of the simulation, and the disagreement and team analysis of sections 10–11 (`python -m scripts.disagreement` and `python -m scripts.mock_trade`, a few seconds each) run offline from committed files.

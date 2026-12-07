@@ -16,8 +16,10 @@ Little, Lajoie, and Shi: an absorbing Markov-chain model of MLB games, compared 
 - **Timing.** One forecast per plate appearance, at its first pitch: a median of 3.1 minutes apart within a game. Nothing is averaged before scoring.
 - **Held-out validation.** Fitted on 2023–24 only, the chain matches 2025–26 half-innings closely (a runner reaches third base in 21.8% of half-innings in both). It underestimates big innings and blowouts and produces too many one-run games and extra innings.
 - **Situational matrices and fading θ.** Nine matrices (inning group × behind/tied/ahead) show a real late-game effect and fix most of the simulated one-run-game and blowout misses, but improve forecasts by only 0.0001 (not significant). A θ that fades during the game does not help ([section 9](docs/model_and_results.md#9-situational-matrices-and-a-fading-θ)).
+- **When the model and Kalshi disagree.** About a fifth of a typical disagreement comes true (½ is needed to beat the market). The model has the edge in extra innings and tied games, but not significantly. It overstates late comebacks by the trailing team. Mock trading only the situations where it wins (chosen on the other season) gains under 1¢ per contract at the midpoint before fees, not distinguishable from zero ([section 10](docs/model_and_results.md#10-when-the-model-and-kalshi-disagree)).
+- **Teams.** We underestimate Milwaukee, the best team in 2025 and 2026, by about 9 points at first pitch. The miss is inherited from Kalshi's pregame price; the chain adds only 0.2¢ during games. Average (Texas) and bad (Colorado) teams are priced within luck ([section 11](docs/model_and_results.md#11-team-case-study-milwaukee-texas-colorado)).
 
-[Model and results](docs/model_and_results.md) · [Terms used](docs/model_and_results.md#1-terms-used-in-this-report) · [Evaluation tables](results/evaluation/EVALUATION.md) · [Simulation and validation](results/simulation/SIMULATION.md) · [Baseline tables](results/baselines/BASELINES.md) · [Documentation of changes](docs/documentation.md) · [Data access](docs/data_access.md) · [Pilot alignment audit](results/pilot_alignment/ALIGNMENT_AUDIT.md) · [Team Drive](https://drive.google.com/drive/u/0/folders/1qFKVdHoFIpQGWxynndH0BruPZODYs43z)
+[Model and results](docs/model_and_results.md) · [Terms used](docs/model_and_results.md#1-terms-used-in-this-report) · [Evaluation tables](results/evaluation/EVALUATION.md) · [Simulation and validation](results/simulation/SIMULATION.md) · [Disagreements and teams](results/disagreement/DISAGREEMENT.md) · [Baseline tables](results/baselines/BASELINES.md) · [Documentation of changes](docs/documentation.md) · [Data access](docs/data_access.md) · [Pilot alignment audit](results/pilot_alignment/ALIGNMENT_AUDIT.md) · [Team Drive](https://drive.google.com/drive/u/0/folders/1qFKVdHoFIpQGWxynndH0BruPZODYs43z)
 
 ## Setup
 
@@ -68,12 +70,14 @@ python -m scripts.situational --transitions data_local/train2023_2024/training/t
 - **Caching.** Collectors cache every response, so an interrupted run can simply be restarted.
 - **Disjoint lists.** Without `--allow-overlap`, `select_games` takes numbered random samples (with `--seed`) and keeps the two lists disjoint.
 
-These run offline from the committed files: the original six-game alignment audit, the plate-by-plate timeline of the snapshot evaluation game, and part A of the simulation (exact recursion vs simulated games).
+These run offline from the committed files: the original six-game alignment audit, the plate-by-plate timeline of the snapshot evaluation game, part A of the simulation (exact recursion vs simulated games), and the disagreement and team analysis.
 
 ```
 python -m scripts.audit_alignment --out results/local [--plots]
 python -m scripts.game_timeline --batch data --game 777486
 python -m scripts.simulate --out results/local/simulation
+python -m scripts.disagreement          # sections 10–11: disagreements with Kalshi and the team case study (seconds)
+python -m scripts.mock_trade            # section 10.5: mock trades of the model's disagreements (midpoint, no fees)
 ```
 
 ## Repository layout
@@ -83,7 +87,7 @@ python -m scripts.simulate --out results/local/simulation
 | `src/mlb_kalshi/game_state.py` | Rebuilds outs, runners, and score at every plate appearance from an MLB feed and checks them against MLB |
 | `src/mlb_kalshi/model.py` | Transition matrix, θ tilt, and win-probability calculation |
 | `src/mlb_kalshi/situational.py` | Extension of `model.py`: a matrix per inning group × score situation, and a θ that fades by inning |
-| `src/mlb_kalshi/metrics.py` | MSPE (Brier), game-weighted MSPE, distance from Kalshi, and game-bootstrap intervals, with the formulas in the docstring |
+| `src/mlb_kalshi/metrics.py` | MSPE (Brier), game-weighted MSPE, distance from Kalshi, share of the disagreement that came true, and game-bootstrap intervals, with the formulas in the docstring |
 | `src/mlb_kalshi/simulate.py` | Monte Carlo simulation of half-innings and whole games from the transition matrix |
 | `src/mlb_kalshi/path_stats.py` | Exact absorbing-chain path statistics (fundamental matrix, hitting probabilities) and the same statistics from observed games |
 | `src/mlb_kalshi/alignment.py` | Matches each plate appearance to the last valid Kalshi quote before it |
@@ -95,6 +99,8 @@ python -m scripts.simulate --out results/local/simulation
 | `scripts/evaluate.py` | MSPE, log loss, calibration, timing, and price movement against Kalshi, written to `results/evaluation/` |
 | `scripts/simulate.py` | Recursion check by simulation, and held-out validation of path statistics, written to `results/simulation/` |
 | `scripts/situational.py` | Situational matrices and fading θ: are the matrices different, do they forecast better, do they fix the simulation misses; written to `results/situational/` |
+| `scripts/disagreement.py` | Where the model and Kalshi disagree (Brier by half-inning, share of the disagreement that came true by situation, an illustrative trading table) and the team case study, written to `results/disagreement/` |
+| `scripts/mock_trade.py` | Mock trades at Kalshi's midpoint (no fees): where on the game and price curve the model wins, those cells traded out of sample, and team-based trades, written to `results/disagreement/MOCK_TRADES.md` |
 | `scripts/game_timeline.py` | One game plate appearance by plate appearance: chain vs Kalshi, written to `results/timelines/` |
 | `scripts/audit_alignment.py` | Six-game pilot audit and timelines |
 | `tests/` | Game-state reconstruction, quote timing, model, simulation, and metric tests |

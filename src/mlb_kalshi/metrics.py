@@ -29,6 +29,18 @@ The three are linked by an exact identity:
 
 Confidence intervals for MSPE_m - MSPE_k resample whole games with replacement (PAs within one game
 share the outcome Y_g, so they are not independent).
+
+Share of the disagreement that came true. With D = m - k (the model's disagreement with Kalshi):
+
+    beta = sum_g sum_j D_gj * (Y_g - k_gj) / sum_g sum_j D_gj^2
+
+beta = 0: outcomes landed on Kalshi's number on average; beta = 1: on the model's; beta < 0: the
+disagreement pointed the wrong way. Dividing the identity above by MSD gives
+
+    MSPE_m - MSPE_k = MSD * (1 - 2 * beta)
+
+so the model beats Kalshi on a set of observations exactly when beta > 1/2. beta is also the weight w
+that minimizes the MSPE of the blend k + w * D on those observations.
 """
 
 import numpy as np
@@ -77,6 +89,27 @@ def game_bootstrap(games, n_boot=1000, seed=0):
     draws = rng.integers(0, len(ids), size=(n_boot, len(ids)))
     picks = np.stack([np.bincount(d, minlength=len(ids)) for d in draws])
     return inverse, np.bincount(inverse), picks
+
+
+def disagreement_share(m, k, y):
+    """beta: the share of the model's disagreement with Kalshi that the outcomes bore out."""
+    m, k, y = np.asarray(m, float), np.asarray(k, float), np.asarray(y, float)
+    d = m - k
+    return float((d * (y - k)).sum() / (d * d).sum())
+
+
+def bootstrap_ratio(num, den, plan):
+    """sum(num) / sum(den) with a 95% game-bootstrap interval. `plan` comes from game_bootstrap.
+
+    Covers means (den = 1), means over a subset (num = x * mask, den = mask), and beta
+    (num = D * (Y - k), den = D^2). Games with no observations in the subset add 0 to both sums.
+    """
+    inverse, per_game_n, picks = plan
+    a = np.bincount(inverse, weights=np.asarray(num, float), minlength=len(per_game_n))
+    b = np.bincount(inverse, weights=np.asarray(den, float), minlength=len(per_game_n))
+    with np.errstate(invalid="ignore", divide="ignore"):
+        boot = (picks @ a) / (picks @ b)
+    return float(a.sum() / b.sum()), float(np.nanpercentile(boot, 2.5)), float(np.nanpercentile(boot, 97.5))
 
 
 def bootstrap_gap(err_a, err_b, plan):

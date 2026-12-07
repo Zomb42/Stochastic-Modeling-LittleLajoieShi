@@ -5,8 +5,8 @@ from pathlib import Path
 import numpy as np
 
 from scripts.fit_baselines import export_matrix
-from src.mlb_kalshi.metrics import (bootstrap_gap, game_bootstrap, game_weighted_mspe, mean_squared_difference,
-                                    mspe, per_game_mspe)
+from src.mlb_kalshi.metrics import (bootstrap_gap, bootstrap_ratio, disagreement_share, game_bootstrap,
+                                    game_weighted_mspe, mean_squared_difference, mspe, per_game_mspe)
 from src.mlb_kalshi.model import EMPTY, END, WinModel, counts_from_export, normalize, run_expectancy
 from src.mlb_kalshi.path_stats import exact_half_inning, simulated_half_inning
 from src.mlb_kalshi.simulate import cumulative, half_innings, win_rate
@@ -103,6 +103,37 @@ class MetricTests(unittest.TestCase):
         self.assertAlmostEqual(gap, mspe(self.m, self.y) - mspe(self.k, self.y), places=12)
         self.assertLess(lo, gap)
         self.assertGreater(hi, gap)
+
+    def test_disagreement_share_sets_the_gap(self):
+        # MSPE_m - MSPE_k = MSD * (1 - 2 beta): the model wins exactly when beta > 1/2.
+        m, k, y = self.m, self.k, self.y
+        beta = disagreement_share(m, k, y)
+        gap = mspe(m, y) - mspe(k, y)
+        self.assertAlmostEqual(gap, mean_squared_difference(m, k) * (1 - 2 * beta), places=12)
+        # beta is the best blend weight: k + beta (m - k) beats nearby weights.
+        best = mspe(k + beta * (m - k), y)
+        for w in (beta - 0.05, beta + 0.05):
+            self.assertLess(best, mspe(k + w * (m - k), y))
+
+    def test_disagreement_share_endpoints(self):
+        rng = np.random.default_rng(2)
+        k = rng.uniform(0.2, 0.8, size=200_000)
+        y = (rng.uniform(size=k.size) < k).astype(float)      # outcomes drawn from Kalshi's price
+        self.assertAlmostEqual(disagreement_share(y, k, y), 1.0, places=12)  # model = outcome
+        noise = np.clip(k + rng.normal(0, 0.03, size=k.size), 0, 1)  # disagreement unrelated to outcome
+        self.assertAlmostEqual(disagreement_share(noise, k, y), 0.0, delta=0.05)
+
+    def test_bootstrap_ratio_on_a_subset(self):
+        plan = game_bootstrap(self.games, n_boot=300)
+        mask = (self.k > 0.5).astype(float)
+        err = (self.m - self.y) ** 2 - (self.k - self.y) ** 2
+        est, lo, hi = bootstrap_ratio(err * mask, mask, plan)
+        self.assertAlmostEqual(est, err[mask == 1].mean(), places=12)
+        self.assertLessEqual(lo, est)
+        self.assertGreaterEqual(hi, est)
+        d = self.m - self.k
+        beta, _, _ = bootstrap_ratio(d * (self.y - self.k), d * d, plan)
+        self.assertAlmostEqual(beta, disagreement_share(self.m, self.k, self.y), places=12)
 
 
 if __name__ == "__main__":

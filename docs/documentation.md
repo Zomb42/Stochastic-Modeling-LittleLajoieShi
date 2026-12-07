@@ -74,3 +74,15 @@ I re-downloaded all the data from scratch. Every count, every game's θ, and eve
 - **Situational matrices and fading θ** (report §9, `results/situational/`): new `src/mlb_kalshi/situational.py`, `scripts/situational.py`, and `tests/test_situational.py` (7 tests). With one matrix and no fading, it reproduces the original forecasts to within 5 × 10⁻⁷.
 - **`model.py`:** the per-row transition logic moved into `transition_of`; `transition_counts` gives the same counts.
 - The report's sections 9–12 became 10–13.
+
+## December 6 additions
+
+- **Disagreements with Kalshi and a team case study** (report §10–11, `results/disagreement/`): new `scripts/disagreement.py`, which runs in seconds from committed files. It covers:
+  - Brier score by half-inning, and how to read a score for a probability that moves;
+  - the share of the model's disagreement that came true, by situation, in 2025 and 2026 separately;
+  - an illustrative trading table, before fees;
+  - wins above Kalshi's pregame expectation for all 60 team-seasons, with a luck simulation;
+  - a case study of Milwaukee, Texas, and Colorado.
+- **`metrics.py`:** added `disagreement_share` and `bootstrap_ratio`, with 3 new tests in `tests/test_simulate.py`.
+- The report's sections 10–13 became 12–15.
+- **Mock trading** (report §10.5): new `scripts/mock_trade.py`. It maps where the model wins by inning × score and inning × price, chooses cells on one season and trades them in the other, and adds team-based trades (hindsight and fair versions). Trades are at the midpoint; fees are mentioned but not applied.
