@@ -7,7 +7,7 @@ Little, Lajoie, and Shi: an absorbing Markov-chain model of MLB games, compared 
 - **Pregame strength.** A per-game factor θ tilts the transitions so the model starts at Kalshi's pregame price.
 - **Comparison.** The model is compared with Kalshi bid-ask midpoints at 196,625 plate appearances in 4,291 games from 2025–26.
 
-**Findings** (details in [docs/model_and_results.md](docs/model_and_results.md)):
+**Findings** (details in [docs/report.md](docs/report.md)):
 
 - **Accuracy.** With θ, the chain is statistically tied with Kalshi: Brier score 0.1576 vs 0.1573, gap +0.0003 with a 95% interval of −0.0001 to +0.0007. Without θ, it is clearly worse (+0.0019).
 - **Price tracking.** The model's price tracks the market. The mean gap is 1.6¢, and changes between plate appearances correlate at 0.97.
@@ -15,11 +15,11 @@ Little, Lajoie, and Shi: an absorbing Markov-chain model of MLB games, compared 
 - **Calibration.** Both forecasts are well calibrated. Both slightly overstate the home team in the 10–40% and 60–70% ranges, the model by about 2 points.
 - **Timing.** One forecast per plate appearance, at its first pitch: a median of 3.1 minutes apart within a game. Nothing is averaged before scoring.
 - **Held-out validation.** Fitted on 2023–24 only, the chain matches 2025–26 half-innings closely (a runner reaches third base in 21.8% of half-innings in both). It underestimates big innings and blowouts and produces too many one-run games and extra innings.
-- **Situational matrices and fading θ.** Nine matrices (inning group × behind/tied/ahead) show a real late-game effect and fix most of the simulated one-run-game and blowout misses, but improve forecasts by only 0.0001 (not significant). A θ that fades during the game does not help ([section 9](docs/model_and_results.md#9-situational-matrices-and-a-fading-θ)).
-- **When the model and Kalshi disagree.** About a fifth of a typical disagreement comes true (½ is needed to beat the market). The model has the edge in extra innings and tied games, but not significantly. It overstates late comebacks by the trailing team. Mock trading only the situations where it wins (chosen on the other season) gains under 1¢ per contract at the midpoint before fees, not distinguishable from zero ([section 10](docs/model_and_results.md#10-when-the-model-and-kalshi-disagree)).
-- **Teams.** We underestimate Milwaukee, the best team in 2025 and 2026, by about 9 points at first pitch. The miss is inherited from Kalshi's pregame price; the chain adds only 0.2¢ during games. Average (Texas) and bad (Colorado) teams are priced within luck ([section 11](docs/model_and_results.md#11-team-case-study-milwaukee-texas-colorado)).
+- **Situational matrices and fading θ.** Nine matrices (inning group × behind/tied/ahead) show a real late-game effect and fix most of the simulated one-run-game and blowout misses, but improve forecasts by only 0.0001 (not significant). A θ that fades during the game does not help ([section 9](docs/report.md#9-situational-matrices-and-a-fading-θ)).
+- **When the model and Kalshi disagree.** About a fifth of a typical disagreement comes true (½ is needed to beat the market). The model has the edge in extra innings and tied games, but not significantly. It overstates late comebacks by the trailing team. Mock trading only the situations where it wins (chosen on the other season) gains under 1¢ per contract at the midpoint before fees, not distinguishable from zero ([section 10](docs/report.md#10-when-the-model-and-kalshi-disagree)).
+- **Teams.** We underestimate Milwaukee, the best team in 2025 and 2026, by about 9 points at first pitch. The miss is inherited from Kalshi's pregame price; the chain adds only 0.2¢ during games. Average (Texas) and bad (Colorado) teams are priced within luck ([section 11](docs/report.md#11-team-case-study-milwaukee-texas-colorado)).
 
-[Model and results](docs/model_and_results.md) · [Terms used](docs/model_and_results.md#1-terms-used-in-this-report) · [Evaluation tables](results/evaluation/EVALUATION.md) · [Simulation and validation](results/simulation/SIMULATION.md) · [Disagreements and teams](results/disagreement/DISAGREEMENT.md) · [Baseline tables](results/baselines/BASELINES.md) · [Documentation of changes](docs/documentation.md) · [Data access](docs/data_access.md) · [Pilot alignment audit](results/pilot_alignment/ALIGNMENT_AUDIT.md) · [Team Drive](https://drive.google.com/drive/u/0/folders/1qFKVdHoFIpQGWxynndH0BruPZODYs43z)
+[Model and results](docs/report.md) · [Terms used](docs/report.md#1-terms-used-in-this-report) · [Evaluation tables](results/evaluation/EVALUATION.md) · [Simulation and validation](results/simulation/SIMULATION.md) · [Disagreements and teams](results/disagreement/DISAGREEMENT.md) · [Baseline tables](results/baselines/BASELINES.md) · [Documentation of changes](docs/changelog.md) · [Data access](docs/data_access.md) · [Pilot alignment audit](results/pilot_alignment/ALIGNMENT_AUDIT.md) · [Team Drive](https://drive.google.com/drive/u/0/folders/1qFKVdHoFIpQGWxynndH0BruPZODYs43z)
 
 ## Setup
 
@@ -64,7 +64,7 @@ python -m scripts.situational --transitions data_local/train2023_2024/training/t
 ```
 
 **Notes on the commands:**
-- **Training and evaluation overlap.** `--allow-overlap` lets the training and evaluation lists share games, which is appropriate for a league-wide matrix (see [the reasoning](docs/model_and_results.md#65-training-and-evaluation-design)). The evaluation collector hard-links the training feeds instead of downloading them again.
+- **Training and evaluation overlap.** `--allow-overlap` lets the training and evaluation lists share games, which is appropriate for a league-wide matrix (see [the reasoning](docs/report.md#65-training-and-evaluation-design)). The evaluation collector hard-links the training feeds instead of downloading them again.
 - **Evaluation list for 2023–24.** The 2023–24 batch also writes an evaluation list, but it is never collected.
 - **Excluded games.** `usability.csv` in each batch lists excluded games and the reason for each.
 - **Caching.** Collectors cache every response, so an interrupted run can simply be restarted.

@@ -1,7 +1,7 @@
 """Select reproducible MLB training and market-linked evaluation lists.
 
 Lists are disjoint by default. With --allow-overlap they are sampled independently, which suits the
-league-wide transition matrix (see docs/model_and_results.md). A limit of "all" takes the whole pool.
+league-wide transition matrix (see docs/report.md). A limit of "all" takes the whole pool.
 """
 
 import argparse

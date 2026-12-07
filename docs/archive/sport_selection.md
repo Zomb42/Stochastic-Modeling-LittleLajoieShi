@@ -1,6 +1,6 @@
 # Choosing NFL or MLB for the stochastic-modeling project
 
-> **Archived November 23, 2026.** Why MLB was chosen over the NFL (Kalshi catalog sizes, feed timing). Background only; current work is in [model_and_results.md](../model_and_results.md).
+> **Archived November 23, 2026.** Why MLB was chosen over the NFL (Kalshi catalog sizes, feed timing). Background only; current work is in [report.md](../report.md).
 
 Checked October 27, 2026. Raw public API responses, normalized price CSVs, and measured results are saved in `data/`. All operations were read-only.
 

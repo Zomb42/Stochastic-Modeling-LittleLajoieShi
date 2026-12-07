@@ -7,7 +7,7 @@ I made changes in two places: GitHub branches and the repository content.
 - **`main`:** now includes `derickInitial`, which holds the model and the original Kalshi comparison Daniele couldn't find. It was a fast-forward, so there's no merge commit.
 - **`feedback`:** a new branch built on that `main`, with one commit, "updated according to email". The commit holds everything below.
 
-## Report (`docs/model_and_results.md`)
+## Report (`docs/report.md`)
 
 I rewrote it to answer each point in Daniele's email:
 
@@ -60,7 +60,7 @@ I rewrote it to answer each point in Daniele's email:
 ## Results and other docs
 
 - **Results:** new `results/simulation/` and `results/timelines/`, plus regenerated `results/evaluation/`.
-- **`docs/documentation.md`:** this summary of changes.
+- **`docs/changelog.md`:** this summary of changes.
 - **`README.md` and `docs/data_access.md`:** updated with the new findings, commands, file layout, and real run times.
 
 ## Verification
