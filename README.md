@@ -36,7 +36,7 @@ The tests need no downloaded data.
 
 The full data set is about 9 GB and lives in `data_local/`, which git ignores. Collection uses public endpoints and needs no credentials. Expect roughly 40 minutes per 4,860 MLB feeds and 15 minutes for the Kalshi prices. Commands are given for PowerShell, then for bash.
 
-**Pipeline order:** `select_games` → `collect` → `check_usability` → `build_transitions` → `fit_baselines` → `evaluate` → `simulate`. `game_timeline` and `audit_alignment` are diagnostics.
+**Pipeline order:** `select_games` → `collect` → `check_usability` → `build_transitions` → `fit_baselines` → `evaluate` → `simulate` → `situational`. `disagreement` and `mock_trade` analyse the committed evaluation output; `game_timeline` and `audit_alignment` are diagnostics.
 
 ```powershell
 # 2023–24: training only
@@ -137,3 +137,4 @@ python -m scripts.mock_trade            # section 10.5: mock trades of the model
 | `docs/changelog.md` | Summary of changes made for the November review |
 | `docs/data_access.md` | Data sources, endpoints, and sharing rules |
 | `docs/archive/` | Proposal-era scope and sport-selection notes |
+| `report_template/` | LaTeX template (class file, sample `.tex` and `.bib`) for the written report |
