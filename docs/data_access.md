@@ -39,7 +39,7 @@ GET /historical/trades?ticker={ticker}&limit=1000
 
 Candles require Unix-second `start_ts`, `end_ts`, and `period_interval=1`. Paginate catalog and trade cursors. The [historical-data documentation](https://docs.kalshi.com/getting_started/historical_data) explains the moving routing cutoffs: candles follow market settlement time, while trades follow their individual creation times. Use backoff for rate-limit/server errors; do not evade rate limits by circulating account keys.
 
-Run `python -m src.mlb_kalshi.collect --out data_local` to perform the implemented requests, rather than constructing every URL by hand. The raw responses and source URLs are saved with the snapshot. Prices and volumes are observations, not evidence of guaranteed executable size or profit.
+Run `python -m scripts.collect --out data_local` to perform the implemented requests, rather than constructing every URL by hand. The raw responses and source URLs are saved with the snapshot. Prices and volumes are observations, not evidence of guaranteed executable size or profit.
 
 ## Public MLB game data
 
@@ -58,7 +58,10 @@ Schedules and teams establish game IDs. The game feed supplies timestamped event
 
 Share these folders with the code:
 
-- `data/`: public raw responses and derived matching/price tables needed by the MLB audit.
+- `data/`: public raw responses and derived tables:
+  - `data/catalog/`: Kalshi market catalogs, MLB schedules and teams, and the game-to-market matching tables.
+  - `data/pilot/`: the pilot candles and plays, plus `summary.json` and `request_log.json`, needed by the MLB audit.
+  - `data/sample_batch/`: a small training/evaluation batch (`training/`, `evaluation/`) that shows the batch layout and drives the `game_timeline` example.
 - `results/pilot_alignment/`: the reference report, timelines, and CSV outputs.
 
 The saved snapshot was collected October 27, 2026. It contains public sports/market data; it does not contain personal portfolio or account responses. Regenerate local snapshots under separate names such as `data_local` to preserve the common reference sample. Record source URLs and retrieval dates in future downloads, and keep provider attribution when using the data.

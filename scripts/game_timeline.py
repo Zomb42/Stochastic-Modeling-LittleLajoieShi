@@ -5,11 +5,11 @@ appearance (PA) from that moment's inning, half, outs, runners, and score. The K
 is the midpoint of the last 1-minute candle that ended before the first pitch. A PA is scored only if
 that quote passes the alignment rules (`eligible`).
 
-    python -m scripts.game_timeline --batch data --game 777486 --out results/timelines
+    python -m scripts.game_timeline --batch data/sample_batch --game 777486 --out results/timelines
     python -m scripts.game_timeline --batch data_local/seasons2025_2026 --game <gamePk> --out results/timelines
 
 `--batch` is a folder holding evaluation/games.csv (or usable_games.csv), evaluation/pregame_quotes.csv,
-and evaluation/raw/. The included snapshot in `data/` has one such game (777486, BOS at SEA,
+and evaluation/raw/. The included snapshot in `data/sample_batch/` has one such game (777486, BOS at SEA,
 2025-06-16). The matrix defaults to the committed 2023-26 count export.
 """
 
@@ -116,7 +116,7 @@ def plot(rows, info, path):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--batch", type=Path, default=Path("data"))
+    parser.add_argument("--batch", type=Path, default=Path("data/sample_batch"))
     parser.add_argument("--game", type=int, nargs="+", default=[777486])
     parser.add_argument("--counts", type=Path, default=COMMITTED)
     parser.add_argument("--transitions", type=Path, nargs="+", help="Fit the matrix from these instead of --counts")

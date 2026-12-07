@@ -1,6 +1,6 @@
 """Accuracy measures for comparing the Markov chain's forecasts with Kalshi prices.
 
-Notation (also used in docs/model_and_results.md, section 5):
+Notation (also used in docs/report.md, section 5):
 
     g = 1, ..., G          evaluation games
     j = 1, ..., n_g        eligible plate appearances (PAs) in game g, in game order
